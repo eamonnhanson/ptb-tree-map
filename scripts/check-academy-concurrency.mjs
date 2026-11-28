@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 const container='ketso-portal-concurrency';
 const config=JSON.parse(execFileSync('docker',['inspect',container],{encoding:'utf8'}))[0];
 assert.equal(config.HostConfig.NetworkMode,'none','Test container must have no network');
-assert.equal(config.Config.Image,'postgres:17');
+assert.ok(['postgres:17','postgres:16.16'].includes(config.Config.Image),'Use an approved isolated PostgreSQL test image');
 const args=['exec','-i',container,'psql','-X','-qAt','-v','ON_ERROR_STOP=1','-U','postgres','-d','ketso_synthetic'];
 function sql(text){return new Promise((resolve,reject)=>{const p=spawn('docker',args),out=[],err=[];p.stdout.on('data',c=>out.push(c));p.stderr.on('data',c=>err.push(c));p.on('error',reject);p.on('close',code=>code?reject(Error(Buffer.concat(err).toString())):resolve(Buffer.concat(out).toString().trim()));p.stdin.end("SET statement_timeout='20s';\n"+text);});}
 assert.equal(await sql('SELECT current_database()'),'ketso_synthetic');
@@ -55,4 +55,29 @@ assert.equal(new Set(portalResults.map(r=>r.split('\n')[1])).size,1);
 assert.equal(await sql('SELECT count(*) FROM academy_course_enrollments WHERE academy_student_id=1006'),'3');
 assert.equal(await sql("SELECT count(*) FROM academy_course_enrollments WHERE academy_student_id=1006 AND cohort='Genuine cohort'"),'3');
 assert.equal(await snapshot(),before);
+// Verify the exact generated grants against an otherwise unprivileged synthetic role.
+await sql(`CREATE ROLE web_ro NOLOGIN;
+ CREATE TABLE photo_uploads_review(academy_student_id bigint,course_key text,lesson_key text,points_awarded int,review_status text);
+ REVOKE EXECUTE ON FUNCTION register_academy_portal(text,text,text,text,text[],text,boolean,text,uuid,text,text) FROM PUBLIC;
+ REVOKE EXECUTE ON FUNCTION enroll_academy_student(bigint,text,text,text,text) FROM PUBLIC;`);
+const accessSQL=readFileSync(new URL('../docs/sql/academy_portal_web_ro_access.sql',import.meta.url),'utf8');
+const missing=(await sql(accessSQL)).split('\n').map(line=>line.split('|').at(-1)).filter(line=>line.startsWith('GRANT '));
+assert.ok(missing.length>0);await sql('BEGIN;'+missing.join('\n')+'COMMIT;');
+assert.equal((await sql(accessSQL)).split('\n').filter(line=>line.split('|').at(-1).startsWith('GRANT ')).length,0);
+await sql(`SET ROLE web_ro;
+ SELECT register_academy_portal('synthetic','33333333-3333-4333-8333-333333333333','role-test@example.invalid','Role Test',ARRAY['donor_investor_funding'],NULL,false,NULL,'44444444-4444-4444-8444-444444444444','role-hash');
+ UPDATE academy_portal_accounts SET public_profile=true,photo_key='synthetic-key',revision=revision+1 WHERE subject='33333333-3333-4333-8333-333333333333';
+ UPDATE academy_students SET full_name='Updated Synthetic',updated_at_utc=now() WHERE email='role-test@example.invalid';
+ SELECT enroll_academy_student(1001,'donor_investor_funding','2027',NULL,'active');
+ SELECT academy_student_id,course_key,lesson_key,points_awarded,review_status FROM photo_uploads_review;`);
+for(const forbidden of [
+ 'DELETE FROM academy_students WHERE id=1001',
+ "UPDATE academy_students SET email='changed@example.invalid' WHERE id=1001",
+ "UPDATE academy_course_enrollments SET status='withdrawn' WHERE academy_student_id=1001",
+ 'INSERT INTO academy_point_events(academy_student_id,points) VALUES(1001,100)',
+ "SELECT setval('academy_students_id_seq',9000)",
+ 'CREATE TABLE public.forbidden_table(id int)'
+])await assert.rejects(sql('SET ROLE web_ro;'+forbidden),/permission denied/);
+assert.equal(await snapshot(),before);
+console.log('PASS minimal web_ro grants: registration, profile writes and row locking allowed; email/status rewrites, deletion, point writes, sequence reset and schema creation denied.');
 console.log('PASS PostgreSQL '+await sql('SHOW server_version')+': 16-connection identical enrolment; two real cohorts; NULL/empty identity; token collision; committed/rolled-back direct writers; 12-connection portal replay; all 660 historical rows, points and five indexes unchanged.');

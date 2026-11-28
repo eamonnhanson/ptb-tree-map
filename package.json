@@ -16,5 +16,8 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.1"
+  },
+  "overrides": {
+    "qs": "6.16.2"
   }
 }
