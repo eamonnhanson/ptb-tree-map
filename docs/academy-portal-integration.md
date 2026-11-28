@@ -4,6 +4,34 @@ Draft PR #38, feature/academy-portal; companion backend feature/academy-portal-b
 No merge, deployment, production SQL, email activation or Zapier/Zoho changes authorized.
 This candidate extends the existing infrastructure; it does not introduce a second student registry.
 
+## Backend merge result — production acceptance pending
+
+PR #69 merged by squash as a3ef1e34070778dd5f11989615c92e0763a4ded4. GitHub rejected the
+regular merge-commit method; the approved head 201143b59c7058c468192958d65190a6cc60dd65
+was then merged with an expected-head guard. The resulting main tree is identical to that
+reviewed head. Previous backend main/rollback source: 21159eac5aed95a7db070049705a2ecc4587c283.
+PR #38 remains unmerged. No migrations, grants, secret changes, portal activation or email
+activation were performed during this release step.
+
+GitHub test and GitGuardian passed before merge; the merge commit's GitHub test passed.
+The successful build/deploy/report-build-status workflow is GitHub Pages, not Render.
+Do not use that green deployment check as proof of a Render deployment. The authorized main
+merge is complete; Render's actual running commit and deployment outcome are not yet verified.
+
+The final candidate resolves body-parser 1.20.9, proxy-addr 2.0.8, qs 6.16.2 and Express 4.22.2;
+production npm audit reports zero advisories. Installed production versions need Render-side
+confirmation. Pre-merge production database access was verified using the actual application
+pool by management. Post-merge database readiness and legacy routes still require acceptance.
+
+This task's direct /health attempt failed at its outbound CONNECT proxy with HTTP 403; no
+origin status was received. An independent web-fetch attempt also could not access /health
+or /api/academy-courses. No public or student data was fetched. Render status/SHA, installed
+versions, database-ready logs, safe health/course checks and both false flags have been
+requested from the operator. Keep production acceptance PENDING until that evidence arrives.
+
+This documentation follow-up must not be merged automatically: it is separate from the
+PR #69-only deployment authorization and avoids triggering an unrequested second deployment.
+
 ## Production state confirmed by management — 28 November 2026
 
 PostgreSQL 027, 028, 029 and Cloudflare D1 003 were manually executed and verified.
