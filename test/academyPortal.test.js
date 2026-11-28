@@ -51,12 +51,14 @@ test('synthetic PostgreSQL: migration, multi-course registration, replay, secure
  try{
   assert.equal((await api('profile',{subject:'99999999-9999-4999-8999-999999999999'})).status,404);
   assert.equal((await api('public-photo',{student_id:first.student_id})).status,404);
+  assert.deepEqual(await (await api('public-profile',{student_id:first.student_id})).json(),{managed:true,visible:false});
   assert.equal((await api('profile-update',{name:'Central name',consent:true,revision:0,photo_key:'portrait/11111111-1111-4111-8111-111111111111/11111111-1111-4111-8111-111111111115.jpg'})).status,200);
   const publicData=await (await api('public-profiles',{course:'arboriculture_1'})).json();assert.equal(publicData.students[0].full_name,'Central name');assert.deepEqual(Object.keys(publicData.students[0]).sort(),['full_name','id']);
   assert.equal((await api('public-photo',{student_id:first.student_id})).status,200);
   assert.equal((await api('profile-update',{name:'Stale name',consent:true,revision:0})).status,409);
   assert.equal((await api('profile-update',{name:'Central name',consent:false,revision:1})).status,200);
   assert.equal((await api('public-photo',{student_id:first.student_id})).status,404);
+  assert.deepEqual(await (await api('public-profile',{student_id:first.student_id})).json(),{managed:true,visible:false});
   assert.equal((await (await api('public-profiles',{course:'arboriculture_1'})).json()).students.length,0);
  }finally{await new Promise(resolve=>server.close(resolve));}
 

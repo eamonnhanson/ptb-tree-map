@@ -33,6 +33,14 @@ export function createAcademyPortalRouter(pool,env=process.env){
     const rows=await client.query(`SELECT s.id::text,s.full_name FROM academy_students s JOIN academy_portal_accounts a ON a.academy_student_id=s.id WHERE a.public_profile=true AND EXISTS(SELECT 1 FROM academy_course_enrollments e WHERE e.academy_student_id=s.id AND e.course_key=$1 AND e.status IN ('active','completed')) ORDER BY s.id LIMIT 200`,[b.course]);
     return res.json({ok:true,students:rows.rows});
    }
+   if(action==='public-profile'){
+    if(!/^[0-9]+$/.test(b.student_id||''))throw fail(404,'Not found.');
+    const rows=await client.query('SELECT a.public_profile,s.id::text,s.full_name FROM academy_portal_accounts a JOIN academy_students s ON s.id=a.academy_student_id WHERE s.id=$1',[b.student_id]);
+    if(!rows.rows.length)return res.json({managed:false});
+    if(!rows.rows[0].public_profile)return res.json({managed:true,visible:false});
+    const courses=await client.query("SELECT course_key FROM academy_course_enrollments WHERE academy_student_id=$1 AND status IN ('active','completed')",[b.student_id]);
+    return res.json({managed:true,visible:true,student:{id:rows.rows[0].id,full_name:rows.rows[0].full_name},courses:courses.rows.map(c=>c.course_key)});
+   }
    if(action==='public-photo'){
     if(!/^[0-9]+$/.test(b.student_id||''))throw fail(404,'Not found.');
     const rows=await client.query('SELECT photo_key FROM academy_portal_accounts WHERE academy_student_id=$1 AND public_profile=true',[b.student_id]);
