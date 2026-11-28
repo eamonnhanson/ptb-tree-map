@@ -35,13 +35,43 @@ not authorized for merge. Portal and email must remain false. Current backend ma
 21159eac; candidate application changes at 2a8adc3 have zero production npm advisories and
 resolved versions Express 4.22.2, body-parser 1.20.9, proxy-addr 2.0.8 and qs 6.16.2.
 
-Merge is ON HOLD pending the actual Render web_ro session's transaction_read_only and
-default_transaction_read_only values, plus remaining effective read access confirmation.
-No Render API/database connector or configured runtime credentials are available in this task;
-the public health endpoint does not prove those session settings. A read-only check through
-Render Shell using the existing api/db.js pool has been requested. Do not replace this evidence
-with the successful synthetic role tests, infer access from the role name, or merge to obtain it.
-No production deployment or new deployment SHA is claimed at this stage.
+The actual Render Shell check through the application's existing pool passed, as supplied by
+management: runtime_role=web_ro, transaction_read_only=off,
+default_transaction_read_only=off, portal_accounts_select=true, portal_requests_select=true.
+This completes the previously outstanding session/read-access gate. Together with the recorded
+five locking/sequence/function checks and applied column grants, pre-deployment access checks
+pass. PR #69 alone is approved for merge/deployment; PR #38 remains excluded.
+
+Pre-merge main is 21159eac5aed95a7db070049705a2ecc4587c283 (application rollback source).
+GitHub test and GitGuardian checks pass, with no failed checks. Dependency patches retain
+Express 4.22.2 with body-parser 1.20.9, proxy-addr 2.0.8 and qs 6.16.2. Direct Render HTTP checks
+from this workspace are blocked by its outbound CONNECT proxy (403, no origin response).
+A GitHub merge or preview success must not be called a verified Render production deployment.
+
+## Connection-hook, deprecation and TLS warning investigation
+
+The diagnostic query succeeded before shutdown. api/db.js registers an async pool 'connect'
+listener, runs SET search_path then a metadata SELECT, and also launches an import-time readiness
+query. EventEmitter does not await the listener. The caller's query can finish while another
+connection's listener or the metadata query is still pending; immediate pool.end() can therefore
+terminate hook work and produce connection-hook warnings. This is consistent with the reported
+ordering; exact warning text/stack was not supplied, so no unsupported exact error-code claim
+is made. server.js/api do not call pool.end() in the service lifecycle inspected here.
+
+The installed pg driver deprecates queuing client.query while a query is already active; the
+async hook can overlap the first borrowed-client query and trigger that warning. This is a
+client-driver deprecation, not evidence that PostgreSQL 16.16 is unsupported. A separate reviewed
+fix should await connection initialization and remove background diagnostic-query races, not
+hide errors, add arbitrary sleeps or change TLS during this deployment.
+
+The connection-string parser warns that sslmode prefer/require/verify-ca currently alias
+verify-full but will change semantics in pg-connection-string 3 / pg 9. api/db.js also supplies
+rejectUnauthorized:false in production; URL-derived ssl options override the explicit options
+in the installed pg parser. Consequently that source flag alone does NOT prove the effective
+live TLS verification mode. The live URL/options and Aiven CA were not read. TLS hardening and
+explicit verified settings require a separate review; no credentials, SSL options or driver
+major versions were changed here. Do not enable weaker compatibility semantics just to suppress
+a warning.
 
 ## Ownership and registration
 
@@ -282,7 +312,7 @@ is registry evidence, not a guarantee against unknown vulnerabilities. Both comp
 regressions and new HTTP tests pass (normal JSON/form parsing, oversized-body rejection,
 malformed compressed-body rejection, process health afterward and default proxy behaviour).
 
-Pre-existing api/db.js TLS configuration disables certificate verification in production. It
+Pre-existing api/db.js supplies rejectUnauthorized:false; URL SSL options may override it. It
 was not changed: repository instructions require a separate certificate/TLS review, and Aiven
 CA/connection settings were not inspected. This is distinct from the npm advisories.
 
