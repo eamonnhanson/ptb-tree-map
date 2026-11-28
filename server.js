@@ -1,6 +1,7 @@
 // server.js
 
 import express from "express";
+import { createAcademyPortalRouter } from "./api/academyPortal.js";
 import cors from "cors";
 import { corsOrigin } from "./api/corsOrigins.js";
 import path from "path";
@@ -33,7 +34,8 @@ const getPhotoReviewAdminGallery = createPhotoReviewAdminGalleryHandler(pool);
 // parsers
 // =====================================================
 
-app.use(express.json());
+app.use(express.json({verify(req,_res,buffer){ if(req.originalUrl.startsWith("/api/academy-portal/")) req.rawBody=buffer.toString("utf8"); }}));
+app.use("/api/academy-portal",createAcademyPortalRouter(pool));
 app.use(express.urlencoded({ extended: true }));
 
 // =====================================================
@@ -502,10 +504,11 @@ app.get("/api/academy-student-search", async (req, res) => {
         primary_stream
       FROM public.academy_students
       WHERE
-        full_name ILIKE '%' || $1 || '%'
+        (full_name ILIKE '%' || $1 || '%'
         OR first_name ILIKE '%' || $1 || '%'
         OR last_name ILIKE '%' || $1 || '%'
-        OR email ILIKE '%' || $1 || '%'
+        OR email ILIKE '%' || $1 || '%')
+        AND NOT EXISTS (SELECT 1 FROM academy_portal_accounts a WHERE a.academy_student_id=academy_students.id)
       ORDER BY
         CASE
           WHEN full_name ILIKE $1 || '%' THEN 0
@@ -987,6 +990,8 @@ app.get("/api/student-profile/:id", async (req, res) => {
       });
     }
 
+    const portalIdentity = await pool.query('SELECT 1 FROM academy_portal_accounts WHERE academy_student_id=$1',[studentId]);
+    if(portalIdentity.rows.length)return res.status(404).json({ok:false,error:'Use the Academy portal profile.'});
     const studentResult = await pool.query(
       `
       SELECT
