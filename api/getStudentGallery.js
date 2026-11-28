@@ -14,6 +14,7 @@ export default async function getStudentGallery(req, res) {
         SELECT p.*
         FROM photo_uploads_review p
         WHERE p.academy_student_id IS NOT NULL
+          AND NOT EXISTS (SELECT 1 FROM academy_portal_accounts a WHERE a.academy_student_id=p.academy_student_id)
           AND p.verification_status = 'approved'
           AND p.public_gallery_status = 'public' AND p.upload_type IS DISTINCT FROM 'question_to_tutor' AND p.lesson_key IS DISTINCT FROM 'tutor_question'
           AND COALESCE(p.course_key, '${DEFAULT_ACADEMY_COURSE}') = $1
