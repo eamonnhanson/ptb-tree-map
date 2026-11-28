@@ -23,6 +23,26 @@ No additional manual backup is requested; this accepted limitation remains recor
 Keep data/schema and corrected enrolment function during rollback; do not restore a whole
 backup over newer activity or reintroduce the donor-excluding function.
 
+## Conditional backend deployment authorization — 28 November 2026
+
+Management reports all missing INSERT/UPDATE grants, enrolment row-lock permission and both
+sequence USAGE grants applied. Final enrollment_lock_allowed, student_sequence_allowed,
+enrollment_sequence_allowed, registration_allowed and enrollment_allowed were all true.
+RLS is disabled on the five relevant tables. These are management-confirmed production results.
+
+PR #69 alone is authorized for merge/deployment after the remaining checks pass. PR #38 is
+not authorized for merge. Portal and email must remain false. Current backend main remains
+21159eac; candidate application changes at 2a8adc3 have zero production npm advisories and
+resolved versions Express 4.22.2, body-parser 1.20.9, proxy-addr 2.0.8 and qs 6.16.2.
+
+Merge is ON HOLD pending the actual Render web_ro session's transaction_read_only and
+default_transaction_read_only values, plus remaining effective read access confirmation.
+No Render API/database connector or configured runtime credentials are available in this task;
+the public health endpoint does not prove those session settings. A read-only check through
+Render Shell using the existing api/db.js pool has been requested. Do not replace this evidence
+with the successful synthetic role tests, infer access from the role name, or merge to obtain it.
+No production deployment or new deployment SHA is claimed at this stage.
+
 ## Ownership and registration
 
 PostgreSQL academy_students.id is the canonical Academy identity; its existing enrolments,
