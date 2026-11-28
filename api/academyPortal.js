@@ -38,7 +38,7 @@ export function createAcademyPortalRouter(pool,env=process.env){
     const rows=await client.query('SELECT a.public_profile,s.id::text,s.full_name FROM academy_portal_accounts a JOIN academy_students s ON s.id=a.academy_student_id WHERE s.id=$1',[b.student_id]);
     if(!rows.rows.length)return res.json({managed:false});
     if(!rows.rows[0].public_profile)return res.json({managed:true,visible:false});
-    const courses=await client.query("SELECT course_key FROM academy_course_enrollments WHERE academy_student_id=$1 AND status IN ('active','completed')",[b.student_id]);
+    const courses=await client.query("SELECT DISTINCT course_key FROM academy_course_enrollments WHERE academy_student_id=$1 AND status IN ('active','completed')",[b.student_id]);
     return res.json({managed:true,visible:true,student:{id:rows.rows[0].id,full_name:rows.rows[0].full_name},courses:courses.rows.map(c=>c.course_key)});
    }
    if(action==='public-photo'){
@@ -61,7 +61,7 @@ export function createAcademyPortalRouter(pool,env=process.env){
    }
    if(action!=='profile')throw fail(404,'Unknown operation.');
    const student=await client.query('SELECT id::text,full_name FROM academy_students WHERE id=$1',[a.academy_student_id]);
-   const courses=await client.query('SELECT course_key,status,enrollment_token FROM academy_course_enrollments WHERE academy_student_id=$1 ORDER BY enrolled_at',[a.academy_student_id]);
+   const courses=await client.query('SELECT course_key,cohort,status,enrollment_token FROM academy_course_enrollments WHERE academy_student_id=$1 ORDER BY enrolled_at',[a.academy_student_id]);
    const progress=await client.query("SELECT COALESCE(course_key,'online_tree_planting') AS course_key,count(DISTINCT lesson_key)::int AS approved_lessons,COALESCE(sum(points_awarded),0)::int AS points FROM photo_uploads_review WHERE academy_student_id=$1 AND review_status='approved' GROUP BY COALESCE(course_key,'online_tree_planting')",[a.academy_student_id]);
    return res.json({ok:true,student:student.rows[0],enrolments:courses.rows,progress:progress.rows,public_profile:a.public_profile,photo_key:a.photo_key,revision:a.revision});
   }catch(e){

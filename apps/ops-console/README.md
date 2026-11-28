@@ -44,6 +44,11 @@ npm run build
 npm run check
 ```
 
+General `npm test` is valid for repository-wide development. `npm run check:isolation`
+strictly enforces an ops-only branch and working tree; `npm run check` always runs that release
+guard first. A coordinated backend branch is expected to fail the ops-only release guard,
+not the general unit tests. Missing Git comparison history fails the release guard.
+
 `npm run build` copies only `frontend/` to the local `dist/` directory. It does not invoke the repository root build and cannot publish the existing Tree Map, uploader or dashboard.
 
 ## Environment variables

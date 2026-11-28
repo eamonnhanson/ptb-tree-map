@@ -23,7 +23,7 @@ test('synthetic PostgreSQL: migration, multi-course registration, replay, secure
  await db.exec(`CREATE TABLE academy_students(id serial PRIMARY KEY,zoho_contact_id text UNIQUE,ketso_student_id integer,full_name text,first_name text,last_name text,email text,whatsapp text,academy_batch text,cohort text,track text,primary_stream text,status text,onboarding_status text,upload_token text,created_at_utc timestamptz,updated_at_utc timestamptz);
  CREATE TABLE academy_course_enrollments(id bigserial PRIMARY KEY,academy_student_id bigint REFERENCES academy_students(id),course_key text,cohort text,status text,enrollment_token text UNIQUE,enrolled_at timestamptz DEFAULT now());
  CREATE UNIQUE INDEX enrollment_identity ON academy_course_enrollments(academy_student_id,course_key,COALESCE(cohort,''));`);
- for(const name of ['023_donor_investor_enrollment_function.sql','027_academy_portal.sql','028_academy_portal_crm_bridge.sql'])await db.exec(await readFile(new URL('../docs/sql/'+name,import.meta.url),'utf8'));
+ for(const name of ['029_academy_enrollment_concurrency.sql','027_academy_portal.sql','028_academy_portal_crm_bridge.sql'])await db.exec(await readFile(new URL('../docs/sql/'+name,import.meta.url),'utf8'));
  const fields=['synthetic','11111111-1111-4111-8111-111111111111','learner@example.invalid','Synthetic Learner',['online_tree_planting','arboriculture_1'],null,false,null,'11111111-1111-4111-8111-111111111112','hash1'];
  const call=v=>db.query('SELECT register_academy_portal($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) AS result',v);
  const first=(await call(fields)).rows[0].result;

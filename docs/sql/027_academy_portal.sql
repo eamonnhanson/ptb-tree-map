@@ -1,3 +1,4 @@
+-- Apply 027, 028, then 029 before enabling portal requests.
 -- Candidate only. Run against a disposable database first; never automatically.
 BEGIN;
 -- Existing Academy IDs remain authoritative. No historical rows are rewritten.
@@ -18,7 +19,7 @@ CREATE OR REPLACE FUNCTION public.register_academy_portal(
  p_issuer text,p_subject text,p_email text,p_name text,p_courses text[],
  p_token text,p_consent boolean,p_photo text,p_request uuid,p_hash text,p_expected text DEFAULT NULL
 ) RETURNS jsonb LANGUAGE plpgsql SET search_path TO public AS $$
-DECLARE sid bigint; matches integer; existing record; prior record; c text; result jsonb;
+DECLARE sid bigint; matches integer; existing record; prior record; c text; target_cohort text; result jsonb;
 BEGIN
  IF p_issuer IS NULL OR p_issuer='' OR p_subject IS NULL OR p_subject=''
  OR p_email IS NULL OR p_email<>lower(trim(p_email)) OR position('@' in p_email)<2
@@ -59,13 +60,11 @@ BEGIN
  END IF;
  IF p_expected IS NOT NULL AND p_expected<>sid::text THEN RAISE EXCEPTION 'Canonical identity conflict' USING ERRCODE='23505'; END IF;
  -- Lock the canonical row. Existing enrolments, including withdrawn/completed, retain status.
- PERFORM 1 FROM academy_students WHERE id=sid FOR UPDATE;
+ SELECT cohort INTO target_cohort FROM academy_students WHERE id=sid FOR UPDATE;
  FOREACH c IN ARRAY p_courses LOOP
-  IF NOT EXISTS(SELECT 1 FROM academy_course_enrollments WHERE academy_student_id=sid AND course_key=c) THEN
-   PERFORM enroll_academy_student(sid,c,NULL,replace(gen_random_uuid()::text||gen_random_uuid()::text,'-',''),'active');
-  END IF;
+  PERFORM enroll_academy_student(sid,c,target_cohort,replace(gen_random_uuid()::text||gen_random_uuid()::text,'-',''),'active');
  END LOOP;
- SELECT jsonb_build_object('student_id',sid::text,'enrolments',COALESCE(jsonb_agg(jsonb_build_object('course_key',course_key,'status',status)),'[]'::jsonb))
+ SELECT jsonb_build_object('student_id',sid::text,'enrolments',COALESCE(jsonb_agg(jsonb_build_object('course_key',course_key,'cohort',cohort,'status',status)),'[]'::jsonb))
  INTO result FROM academy_course_enrollments WHERE academy_student_id=sid;
  INSERT INTO academy_portal_requests VALUES(p_issuer,p_subject,p_request,p_hash,result);
  RETURN result;

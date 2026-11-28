@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test",
-    "test:postgres-integration": "node --test test/shopifySubscriptionAllocationIntegration.test.js"
+    "test:postgres-integration": "node --test test/shopifySubscriptionAllocationIntegration.test.js",
+    "test:academy-concurrency": "node scripts/check-academy-concurrency.mjs"
   },
   "dependencies": {
     "cors": "^2.8.5",
