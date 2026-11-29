@@ -367,3 +367,42 @@ PostgreSQL 16.16 role test: generated narrow grants permit registration, profile
 row locks. Deletion, account-email rewrites, enrolment-status rewrites, point writes, sequence
 resets and schema creation are denied to the otherwise unprivileged synthetic web_ro. No
 production GRANT was executed. Live effective web_ro privileges remain to be checked.
+
+## Verified-email linking rollout candidate — 29 November 2026
+
+Applied the backend patch from uploader PR #45 to backend main
+`5036df80bd90db0d3e57a340473a3cc3afe41736`, with rollout corrections. This section
+records candidate behavior and local evidence, not a deployed or activated release.
+
+- Signed `connect` requires `email_verified: true` and exactly one normalized email match.
+  The trusted uploader must derive email/subject from its verified session, never browser
+  fields. Duplicate email records, competing account bindings and expected-ID conflicts
+  fail closed. Existing upload/enrolment proof is resolved internally; no token is exposed.
+- Signed `register` without `email_verified` retains the deployed uploader's existing SQL
+  token checks. Explicit false or malformed verification assertions are rejected. New
+  token-free registration requires true. Verification metadata is excluded from the intent
+  hash so adding the assertion does not invalidate a committed legacy request's retry.
+- Existing names, course statuses, submissions and points are retained. Reconnecting an
+  existing portal account does not change its consent or portrait. A first connection carries
+  forward approved public onboarding-photo visibility; otherwise it remains private.
+- Omitted replacement photos reuse canonical PostgreSQL onboarding portraits. Explicit
+  portal replacements take precedence without rewriting the source record. Public canonical
+  photos require both portal visibility and the legacy photo's approved/public status.
+  Withdrawing profile visibility removes public API access; it cannot recall previously
+  shared legacy storage URLs or downloaded copies.
+- `public-photo` returns canonical URLs only when the signed caller sends
+  `photo_url_supported: true`. Without it, a missing storage key still yields 404, as before.
+  Existing storage-key responses remain compatible. Uploader PR #45 opts into this capability;
+  the currently deployed uploader does not. Private `profile.photo_url` is additive.
+
+Local validation: 16 focused tests passed across portal, course, enrolment SQL, preview CORS
+and legacy student-token suites. Disposable PGlite covers legacy registration, old-to-new retry,
+verified linking, conflicts, photo reuse/replacement, consent withdrawal and retained
+withdrawn/completed courses. No production database, live account, email or deployment was used.
+
+Future operator release order, only after separate authorization: release this backend first,
+then uploader PR #45. No new migration, permission or secret change is required by this patch.
+Retain existing activation gates. For rollback, revert the uploader first to its previous
+compatible release, then the backend if needed; retain all canonical/portal records and
+request history. A backend-only rollback while the new uploader uses `connect` would disable
+that new flow. This task authorizes PR preparation only, not either release or rollback.
