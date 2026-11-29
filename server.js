@@ -20,7 +20,7 @@ import getPhotoReviewGallery from "./api/getPhotoReviewGallery.js";
 import { createPhotoReviewAdminGalleryHandler } from "./api/getPhotoReviewAdminGallery.js";
 import getStudentGallery from "./api/getStudentGallery.js";
 import { pool } from "./api/db.js";
-import { ACADEMY_COURSES, DEFAULT_ACADEMY_COURSE, normalizeCourseKey, submissionSectionLabel } from "./api/academyCourses.js";
+import { ACADEMY_COURSES, publicAcademyCourses, DEFAULT_ACADEMY_COURSE, normalizeCourseKey, submissionSectionLabel } from "./api/academyCourses.js";
 import { createTutorQuestionsRouter } from "./api/tutorQuestions.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -544,7 +544,7 @@ app.get("/api/academy-student-search", async (req, res) => {
 });
 
 app.get("/api/academy-courses", (_req, res) => {
-  res.json({ ok: true, default_course_key: DEFAULT_ACADEMY_COURSE, courses: ACADEMY_COURSES });
+  res.json({ ok: true, default_course_key: DEFAULT_ACADEMY_COURSE, courses: publicAcademyCourses() });
 });
 
 // =====================================================
