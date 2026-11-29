@@ -12,6 +12,18 @@ export function verifyPortalRequest(req,env=process.env,clock=Date.now){
  if(req.body.issuer!==issuer||!/^[-a-f0-9]{36}$/.test(req.body.subject||''))throw fail(401,'Invalid service identity.');
  return req.body;
 }
+// Portraits remain in PostgreSQL; only an explicit portal replacement takes precedence.
+async function canonicalPortrait(client,id,publicOnly=false){
+ const r=await client.query(`SELECT to_jsonb(p) AS photo FROM photo_uploads_review p WHERE academy_student_id=$1
+ AND (to_jsonb(p)->>'lesson_key'='onboarding' OR to_jsonb(p)->>'category' IN ('student_onboarding','academy_onboarding') OR to_jsonb(p)->>'upload_context'='academy_onboarding')
+ AND COALESCE(to_jsonb(p)->>'file_type','image')='image'
+ AND COALESCE(to_jsonb(p)->>'review_status','') NOT IN ('rejected','deleted')
+ ORDER BY to_jsonb(p)->>'created_at_utc' DESC NULLS LAST,to_jsonb(p)->>'id' DESC LIMIT 1`,[id]);
+ const p=r.rows[0]?.photo;
+ const visible=p?.public_gallery_status==='public'&&(p?.verification_status==='approved'||p?.review_status==='approved');
+ const url=p?.cropped_file_url||p?.original_file_url;
+ return {photo_url:(!publicOnly||visible)&&typeof url==='string'&&/^https:\/\//.test(url)?url:null,visible};
+}
 export function createAcademyPortalRouter(pool,env=process.env){
  const router=Router();
  router.post('/:action',async(req,res)=>{
@@ -20,12 +32,40 @@ export function createAcademyPortalRouter(pool,env=process.env){
   try{
    const b=verifyPortalRequest(req,env),action=req.params.action;
    client=await pool.connect();
-   if(action==='register'){
+   if(action==='connect'||action==='register'){
+    // Only the signed service can assert this; the uploader derives it from its verified session.
+    const verified=b.email_verified===true;
+    // Deployed clients omit the assertion: retain their original token-checked registration.
+    // An explicit false/malformed assertion is never a downgrade to the legacy path.
+    if((action==='connect'&&!verified)||(b.email_verified!==undefined&&!verified))throw fail(403,'Verify your account email before linking.');
+    if(typeof b.email!=='string'||b.email!==b.email.trim().toLowerCase())throw fail(400,'Invalid registration.');
+    await client.query('BEGIN');
+    await client.query("SELECT pg_advisory_xact_lock(hashtextextended('academy-email:'||$1,0))",[b.email]);
+    const matches=await client.query(`SELECT s.id::text,s.full_name,COALESCE(NULLIF(s.upload_token,''),(SELECT e.enrollment_token FROM academy_course_enrollments e WHERE e.academy_student_id=s.id AND e.enrollment_token IS NOT NULL ORDER BY e.enrolled_at LIMIT 1)) AS upload_token FROM academy_students s WHERE lower(trim(s.email))=$1`,[b.email]);
+    if(matches.rows.length>1)throw fail(409,'Multiple profiles match this email. Contact staff to resolve your identity.');
+    const existing=matches.rows[0];
+    if(b.expected_id&&b.expected_id!==existing?.id)throw fail(409,'Canonical identity conflict. Contact staff.');
+    if(action==='connect'){
+     if(!existing)throw fail(404,'No existing Academy profile. Choose your registration preferences.');
+     const prior=await client.query('SELECT academy_student_id::text,verified_email FROM academy_portal_accounts WHERE issuer=$1 AND subject=$2',[b.issuer,b.subject]);
+     if(prior.rows.length){
+      const a=prior.rows[0];
+      if(a.verified_email!==b.email||a.academy_student_id!==existing.id||(b.expected_id&&b.expected_id!==existing.id))throw fail(409,'Identity conflict. Contact staff.');
+      await client.query('COMMIT');return res.json({ok:true,student_id:existing.id});
+     }
+     const portrait=await canonicalPortrait(client,existing.id);
+     Object.assign(b,{name:existing.full_name,courses:[],consent:portrait.visible===true,photo_key:null,request_id:b.subject});
+    }
+    // Keep legacy SQL token protection. Resolve proof internally only after verified, unique email matching.
+    if(verified)b.token=existing?.upload_token||null;
+
     if(typeof b.email!=='string'||typeof b.name!=='string'||!Array.isArray(b.courses)||typeof b.consent!=='boolean'||!/^[-a-f0-9]{36}$/.test(b.request_id||''))throw fail(400,'Invalid registration.');
     if(b.photo_key!==null&&!/^portrait\/[a-f0-9-]{36}\/[a-f0-9-]{36}\.jpg$/.test(b.photo_key||''))throw fail(400,'Invalid photograph.');
-    const {token,expected_id,...stable}=b;
+    // Verification is authorization metadata, not a change to an existing registration intent.
+    const {token,expected_id,email_verified,...stable}=b;
     const hash=createHash('sha256').update(JSON.stringify(stable)).digest('hex');
     const r=await client.query('SELECT register_academy_portal($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) AS result',[b.issuer,b.subject,b.email,b.name,b.courses,b.token||null,b.consent,b.photo_key,b.request_id,hash,b.expected_id||null]);
+    await client.query('COMMIT');
     return res.json({ok:true,...r.rows[0].result});
    }
    if(action==='public-profiles'){
@@ -44,8 +84,12 @@ export function createAcademyPortalRouter(pool,env=process.env){
    if(action==='public-photo'){
     if(!/^[0-9]+$/.test(b.student_id||''))throw fail(404,'Not found.');
     const rows=await client.query('SELECT photo_key FROM academy_portal_accounts WHERE academy_student_id=$1 AND public_profile=true',[b.student_id]);
-    if(!rows.rows[0]?.photo_key)throw fail(404,'Not found.');
-    return res.json({ok:true,photo_key:rows.rows[0].photo_key});
+    if(!rows.rows.length)throw fail(404,'Not found.');
+    // Old uploaders dereference photo_key unconditionally; preserve their previous 404.
+    if(!rows.rows[0].photo_key&&b.photo_url_supported!==true)throw fail(404,'Not found.');
+    const portrait=rows.rows[0].photo_key?{}:await canonicalPortrait(client,b.student_id,true);
+    if(!rows.rows[0].photo_key&&!portrait.photo_url)throw fail(404,'Not found.');
+    return res.json({ok:true,photo_key:rows.rows[0].photo_key,photo_url:portrait.photo_url||null});
    }
    const link=await client.query('SELECT * FROM academy_portal_accounts WHERE issuer=$1 AND subject=$2',[b.issuer,b.subject]);
    if(!link.rows.length)throw fail(404,'Academy profile is not linked.');
@@ -63,12 +107,13 @@ export function createAcademyPortalRouter(pool,env=process.env){
    const student=await client.query('SELECT id::text,full_name FROM academy_students WHERE id=$1',[a.academy_student_id]);
    const courses=await client.query('SELECT course_key,cohort,status,enrollment_token FROM academy_course_enrollments WHERE academy_student_id=$1 ORDER BY enrolled_at',[a.academy_student_id]);
    const progress=await client.query("SELECT COALESCE(course_key,'online_tree_planting') AS course_key,count(DISTINCT lesson_key)::int AS approved_lessons,COALESCE(sum(points_awarded),0)::int AS points FROM photo_uploads_review WHERE academy_student_id=$1 AND review_status='approved' GROUP BY COALESCE(course_key,'online_tree_planting')",[a.academy_student_id]);
-   return res.json({ok:true,student:student.rows[0],enrolments:courses.rows,progress:progress.rows,public_profile:a.public_profile,photo_key:a.photo_key,revision:a.revision});
+   const portrait=a.photo_key?{}:await canonicalPortrait(client,a.academy_student_id);
+   return res.json({ok:true,photo_url:portrait.photo_url||null,student:student.rows[0],enrolments:courses.rows,progress:progress.rows,public_profile:a.public_profile,photo_key:a.photo_key,revision:a.revision});
   }catch(e){
    if(client)await client.query('ROLLBACK').catch(()=>{});
    const status=e.status||({'42501':403,'23505':409,'22023':400}[e.code])||503;
    // No SQL messages, identity, request body, signatures or tokens in logs/responses.
-   res.status(status).json({error:e.status?e.message:status===403?'Use your personal course token to link your existing profile.':status===409?'Identity or request conflict. Contact staff.':'Academy integration is unavailable.'});
+   res.status(status).json({error:e.status?e.message:status===403?'Your verified identity could not be linked. Contact staff.':status===409?'Identity or request conflict. Contact staff.':'Academy integration is unavailable.'});
   }finally{client?.release();}
  });
  return router;
