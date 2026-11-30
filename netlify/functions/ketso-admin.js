@@ -207,6 +207,12 @@ function buildRoute(event) {
     };
   }
 
+  const secureFile = path.match(/^\/admin-review\/uploads\/([1-9]\d*)\/file$/);
+  if (secureFile) {
+    if (method !== 'GET') return { error: methodNotAllowed('GET') };
+    return { method, upstreamPath: '/api/academy-secure-file/' + secureFile[1], binary: true };
+  }
+
   const adminAction = path.match(
     /^\/admin-review\/uploads\/([1-9]\d*)\/(approve|reject|hide)$/
   );
@@ -364,6 +370,11 @@ export function createHandler({
         `${configuration.baseUrl}${route.upstreamPath}`,
         request
       );
+      if(route.binary && response.ok){
+        const bytes=Buffer.from(await response.arrayBuffer());
+        if(bytes.length>2*1024*1024)return json(502,{ok:false,error:'File is too large.'});
+        return {statusCode:200,isBase64Encoded:true,headers:{'Cache-Control':'no-store','Content-Type':response.headers.get('Content-Type')||'application/octet-stream','Content-Disposition':response.headers.get('Content-Disposition')||'attachment','X-Content-Type-Options':'nosniff','Content-Security-Policy':'sandbox'},body:bytes.toString('base64')};
+      }
       const rawBody = await response.text();
       let body = null;
       try {

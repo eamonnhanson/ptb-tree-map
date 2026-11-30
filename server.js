@@ -1,3 +1,4 @@
+import { reviewSecureSubmission, reviewerFile } from './api/academySubmissions.js';
 // server.js
 
 import express from "express";
@@ -272,7 +273,7 @@ app.get("/api/academy-upload-review", async (req, res) => {
         submission_section,
         verification_status
       FROM photo_uploads_review
-      WHERE id = $1
+      WHERE id = $1 AND portal_submission_id IS NULL
       LIMIT 1
       `,
       [reviewId]
@@ -325,7 +326,7 @@ app.post("/api/academy-submit-upload", async (req, res) => {
       SET
         verification_status = 'submitted_for_review',
         student_confirmed_at = NOW()
-      WHERE id = $1
+      WHERE id = $1 AND portal_submission_id IS NULL
       RETURNING id, verification_status
       `,
       [review_id]
@@ -699,6 +700,8 @@ app.post("/api/academy-approve-upload", async (req, res) => {
       });
     }
 
+    let secure;try{secure = await reviewSecureSubmission(pool,review_id,'approve',{publish:req.body.public_gallery_status==='public',reason:typeof req.body.rejected_reason==='string'?req.body.rejected_reason.slice(0,1000):null});}catch{return res.status(503).json({ok:false,error:'Review could not complete. Refresh the queue before retrying.'});}
+    if(secure)return res.json(secure);
     const result = await pool.query(
       `
       UPDATE photo_uploads_review
@@ -723,7 +726,7 @@ app.post("/api/academy-approve-upload", async (req, res) => {
       THEN 1
       ELSE 0
       END
-      WHERE id = $1
+      WHERE id = $1 AND portal_submission_id IS NULL
       RETURNING
         id,
         category,
@@ -770,6 +773,11 @@ app.post("/api/academy-approve-upload", async (req, res) => {
     });
   }
 });
+app.get('/api/academy-secure-file/:id',async(req,res)=>{
+ if(!requireAdmin(req,res))return;
+ try{const file=await reviewerFile(pool,req.params.id);res.set({'Cache-Control':'no-store','Content-Type':file.type||'application/octet-stream','Content-Disposition':file.disposition||'attachment','X-Content-Type-Options':'nosniff','Content-Security-Policy':'sandbox'}).send(file.bytes);}
+ catch(e){res.status(e.status||503).json({ok:false,error:'File unavailable.'});}
+});
 app.get("/api/academy-moderation-queue", async (req, res) => {
   if (!requireAdmin(req, res)) return;
 
@@ -811,6 +819,9 @@ app.get("/api/academy-moderation-queue", async (req, res) => {
         p.interest_area,
         p.lesson_key,
         p.submission_section,
+        (p.portal_submission_id IS NOT NULL) AS secure_submission,
+        (p.private_file_key IS NOT NULL) AS has_private_file,
+        p.consent_given,
         p.upload_type,
         p.file_type,
         p.cropped_file_url,
@@ -875,6 +886,8 @@ app.post("/api/academy-reject-upload", async (req, res) => {
       });
     }
 
+    let secure;try{secure = await reviewSecureSubmission(pool,review_id,'reject',{publish:req.body.public_gallery_status==='public',reason:typeof req.body.rejected_reason==='string'?req.body.rejected_reason.slice(0,1000):null});}catch{return res.status(503).json({ok:false,error:'Review could not complete. Refresh the queue before retrying.'});}
+    if(secure)return res.json(secure);
     const result = await pool.query(
       `
       UPDATE photo_uploads_review
@@ -887,7 +900,7 @@ SET
   reviewed_at_utc = NOW(),
   reviewed_by = $2,
   rejected_reason = $3
-WHERE id = $1
+WHERE id = $1 AND portal_submission_id IS NULL
 RETURNING
   id,
   academy_student_id,
@@ -937,6 +950,8 @@ app.post("/api/academy-hide-upload", async (req, res) => {
       });
     }
 
+    let secure;try{secure = await reviewSecureSubmission(pool,review_id,'hide',{publish:req.body.public_gallery_status==='public',reason:typeof req.body.rejected_reason==='string'?req.body.rejected_reason.slice(0,1000):null});}catch{return res.status(503).json({ok:false,error:'Review could not complete. Refresh the queue before retrying.'});}
+    if(secure)return res.json(secure);
     const result = await pool.query(
       `
       UPDATE photo_uploads_review
@@ -947,7 +962,7 @@ app.post("/api/academy-hide-upload", async (req, res) => {
         reviewed_at_utc = NOW(),
         reviewed_by = $2,
         rejected_reason = COALESCE($3, rejected_reason)
-      WHERE id = $1
+      WHERE id = $1 AND portal_submission_id IS NULL
       RETURNING
         id,
         academy_student_id,
