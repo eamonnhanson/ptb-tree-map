@@ -148,3 +148,55 @@ V1 contains no approvals, retries, responses or other writes. Add them only afte
 ## Relationship to existing applications
 
 The Tree Map, uploader and current automation dashboard remain independent protected applications and references only. They are not moved or refactored. See [ARCHITECTURE.md](ARCHITECTURE.md).
+
+## Academy phase 4 reviewer integration — 30 November 2026
+
+The active site is `ketso-ops-console`, with base `apps/ops-console` (owner report).
+Its local `netlify.toml` runs `npm run build`, copies only `frontend/` to `dist/`,
+and bundles only local `functions/` and `edge-functions/`. The ignore command compares
+changes under this base. Backend merge #73 (`77ce191`) changed no files under it,
+so the reported canceled Netlify build is consistent with the source configuration.
+Root `frontend/automation-dashboard/...` and `netlify/functions/ketso-admin.js` are
+not deployed by this site. No provider settings were changed or freshly authenticated;
+an unauthenticated live-site probe was blocked at the network proxy (CONNECT 403).
+
+The Academy workspace now links to local `academy-review.html`. This page uses
+`/.netlify/functions/academy-review` directly, so no additional redirect is required.
+The existing `/*` edge login protects the page, assets and function path; the function
+also independently authenticates `OPS_CONSOLE_USER` / `OPS_CONSOLE_PASSWORD`.
+The old review queue remains a separate legacy link. Other monitoring functions and
+their database roles remain read-only and unchanged.
+
+This is a narrow exception to the monitoring-only scope above: authenticated reviewers
+can approve/reject/hide Academy work through Render's existing moderation API. No SQL
+writes or database credentials are added. Course names come from Render's existing
+registry. The new queue displays secure Online Agroforestry submissions only. Legacy
+review remains available through the existing link. Review mutation endpoints retain
+Render's own authorization, consent and point rules; the console never sends consent,
+points, student identity or private R2 keys as editable fields.
+
+**Operator prerequisite, not applied here:** ensure the active site's Functions scope
+has the existing Render `ADMIN_GALLERY_KEY` available through approved secret handling.
+It must match Render; never put it in frontend files or URLs. The function fails closed
+if it is missing. Ops Console credentials now authorize review when that server key is
+configured, so restrict those existing shared login credentials to authorized reviewers.
+Do not substitute the inactive dashboard's `AUTOMATION_DASHBOARD_*` credentials or grant
+write privileges to the read-only monitoring role. No new secret is generated here.
+
+Private evidence uses the authenticated same-origin function → Render reviewer route →
+Cloudflare reverse-HMAC gateway from #73/#50. Downloads are bounded to 2 MiB, attachment-only,
+no-store and sandboxed; neither private storage references nor bearer download URLs enter
+browser markup. The uploader's private file-service implementation must be deployed before
+real downloads work. Its deployment status is not independently verified in this task.
+POST actions require same-origin JSON as well as login; upstream redirects/errors are not
+forwarded with credentials or raw bodies. Uncertain actions stay locked until queue refresh.
+
+Validation: `npm run check` includes isolation, app tests, the independent build and syntax
+checks for the new function/page. Offline Chromium exercised the built page at
+320/768/1280px: escaped reflection, consent controls, private download, review, uncertain
+result lock, expired login and no horizontal overflow. All network traffic was intercepted.
+No live review, file retrieval, deployment, merge or settings change was performed.
+After separate approval, deploy this ops-only PR using the existing base/build directories;
+then verify login, the local Academy link and an explicitly authorized test review/download.
+Rollback this app to its prior deploy to remove reviewer controls without changing review
+records. Keep the Render privacy guards from #73. Signing-key and hosted privacy gates remain open.
