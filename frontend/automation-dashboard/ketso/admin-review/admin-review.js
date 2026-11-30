@@ -128,7 +128,7 @@ function renderUpload(upload) {
 
   return `
     <article class="panel upload-card">
-      <div class="upload-preview">${renderPreview(upload, fileUrl)}</div>
+      <div class="upload-preview">${upload.secure_submission ? (upload.has_private_file ? `<a href="${API_BASE}/uploads/${encodeURIComponent(upload.id)}/file" target="_blank" rel="noopener">Download private evidence</a>` : 'Reflection only') : renderPreview(upload, fileUrl)}</div>
       <div class="upload-content">
         <h2>${escapeHtml(upload.uploader_name || "Student")}</h2>
         <div class="upload-meta">
@@ -149,9 +149,10 @@ function renderUpload(upload) {
           <strong>AI feedback</strong><br>
           ${escapeHtml(upload.ai_feedback || upload.ai_description || "No AI feedback available.")}
         </div>
+        ${upload.secure_submission ? `<p><strong>Student reflection</strong><br>${escapeHtml(upload.caption || '')}</p><p>Secure lesson: approval awards one point regardless of visibility. Publication consent: ${upload.consent_given ? 'yes' : 'no'}.</p>` : ''}
         ${duplicateWarning}
         <div class="review-actions">
-          ${isTutorQuestion ? "" : `<button class="primary-action" data-action="approve-public" data-id="${escapeAttr(upload.id)}" type="button">Approve public</button>`}
+          ${isTutorQuestion || (upload.secure_submission && !upload.consent_given) ? "" : `<button class="primary-action" data-action="approve-public" data-id="${escapeAttr(upload.id)}" type="button">Approve public</button>`}
           <button data-action="approve-private" data-id="${escapeAttr(upload.id)}" type="button">Approve private</button>
           <button data-action="hide" data-id="${escapeAttr(upload.id)}" type="button">Hide</button>
           <button class="danger-action" data-action="reject" data-id="${escapeAttr(upload.id)}" type="button">Reject</button>

@@ -1,3 +1,4 @@
+import { securePublicCondition, publicSecureUpload } from './academySubmissions.js';
 import { DEFAULT_ACADEMY_COURSE, normalizeCourseKey, submissionSectionLabel } from "./academyCourses.js";
 
 export function createPhotoReviewGalleryHandler({ dbPool = null } = {}) {
@@ -64,6 +65,7 @@ export function createPhotoReviewGalleryHandler({ dbPool = null } = {}) {
       "lesson_key IS DISTINCT FROM 'tutor_question'"
     );
 
+    conditions.push(securePublicCondition);
     const values = [];
 
     if (category && category !== "all") {
@@ -109,6 +111,8 @@ export function createPhotoReviewGalleryHandler({ dbPool = null } = {}) {
     const query = `
       SELECT
         id,
+        (portal_submission_id IS NOT NULL) AS secure_submission,
+        (private_file_key IS NOT NULL) AS has_private_file,
         category,
         linked_entity_type,
         linked_entity_name,
@@ -160,7 +164,7 @@ export function createPhotoReviewGalleryHandler({ dbPool = null } = {}) {
 
     return res.status(200).json({
       ok: true,
-      photos: result.rows.map(photo => ({ ...photo, submission_section_label: submissionSectionLabel(photo.submission_section) }))
+      photos: result.rows.map(photo => ({ ...publicSecureUpload(photo), submission_section_label: submissionSectionLabel(photo.submission_section) }))
     });
 
   } catch (err) {

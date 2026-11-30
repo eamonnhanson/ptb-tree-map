@@ -997,3 +997,15 @@ for (const action of successfulAdminActions) {
     );
   });
 }
+
+test('secure review shows escaped reflection and authenticated evidence link without overriding consent', async () => {
+  const {context}=await frontendContext();
+  context.secure={id:17,secure_submission:true,has_private_file:true,consent_given:false,caption:'<script>private reflection</script>',academy_student_id:1};
+  const html=vm.runInContext('renderUpload(secure)',context);
+  assert.match(html,/\/\.netlify\/functions\/ketso-admin\/admin-review\/uploads\/17\/file/);
+  assert.match(html,/&lt;script&gt;private reflection&lt;\/script&gt;/);
+  assert.doesNotMatch(html,/data-action="approve-public"/);
+  assert.match(html,/data-action="approve-private"/);
+  assert.match(html,/one point regardless of visibility/);
+  context.secure.consent_given=true;assert.match(vm.runInContext('renderUpload(secure)',context),/data-action="approve-public"/);
+});

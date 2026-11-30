@@ -1,3 +1,4 @@
+import { secureSubmissionAction, publicLessonFile } from './academySubmissions.js';
 import {createHmac, timingSafeEqual, createHash} from 'node:crypto';
 import {Router} from 'express';
 const fail=(status,message)=>Object.assign(new Error(message),{status});
@@ -91,9 +92,11 @@ export function createAcademyPortalRouter(pool,env=process.env){
     if(!rows.rows[0].photo_key&&!portrait.photo_url)throw fail(404,'Not found.');
     return res.json({ok:true,photo_key:rows.rows[0].photo_key,photo_url:portrait.photo_url||null});
    }
+   if(action==='public-lesson-file')return res.json(await publicLessonFile(client,b.review_id));
    const link=await client.query('SELECT * FROM academy_portal_accounts WHERE issuer=$1 AND subject=$2',[b.issuer,b.subject]);
    if(!link.rows.length)throw fail(404,'Academy profile is not linked.');
    const a=link.rows[0];
+   if(action.startsWith('lesson-'))return res.json(await secureSubmissionAction(client,b,a,action));
    if(action==='profile-update'){
     if(typeof b.name!=='string'||b.name.trim().length<2||b.name.length>150||typeof b.consent!=='boolean'||!Number.isInteger(b.revision))throw fail(400,'Invalid profile.');
     if(b.photo_key!=null&&!/^portrait\/[a-f0-9-]{36}\/[a-f0-9-]{36}\.jpg$/.test(b.photo_key))throw fail(400,'Invalid photograph.');
