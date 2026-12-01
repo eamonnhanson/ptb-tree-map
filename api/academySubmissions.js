@@ -78,8 +78,8 @@ export async function reviewSecureSubmission(pool,id,action,{publish=false,reaso
   const isPublic=action==='approve'&&publish&&row.consent_given===true;
   await client.query(`UPDATE photo_uploads_review SET review_status=$2,verification_status=$3,public_gallery_status=$4,
    is_visible_in_gallery=$5,points_awarded=$6,reviewed_by='admin',reviewed_at_utc=now(),
-   approved_at=CASE WHEN $2='approved' THEN COALESCE(approved_at,now()) ELSE approved_at END,rejected_reason=$7 WHERE id=$1`,
-   [id,status,action==='hide'?row.verification_status:status,isPublic?'public':'private',isPublic,approved?1:0,reason]);
+   approved_at=CASE WHEN $8::boolean THEN COALESCE(approved_at,now()) ELSE approved_at END,rejected_reason=$7 WHERE id=$1`,
+   [id,status,action==='hide'?row.verification_status:status,isPublic?'public':'private',isPublic,approved?1:0,reason,status==='approved']);
   // Serialize under the review row lock: retry updates the same event, never adds another.
   if(approved){
    const values=[row.academy_student_id,`approved_upload_${id}`,id,JSON.stringify({review_id:id,course_key:row.course_key,upload_context:'academy_secure'})];
