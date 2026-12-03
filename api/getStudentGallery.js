@@ -2,6 +2,7 @@ import { pool } from "./db.js";
 import { DEFAULT_ACADEMY_COURSE, normalizeCourseKey } from "./academyCourses.js";
 
 export default async function getStudentGallery(req, res) {
+  res.set("Cache-Control", "no-store");
   if (req.method !== "GET") {
     return res.status(405).json({ ok: false, error: "Method not allowed" });
   }
@@ -16,6 +17,8 @@ export default async function getStudentGallery(req, res) {
         WHERE p.academy_student_id IS NOT NULL
           AND NOT EXISTS (SELECT 1 FROM academy_portal_accounts a WHERE a.academy_student_id=p.academy_student_id)
           AND p.verification_status = 'approved'
+          AND p.consent_given = true
+          AND p.portal_submission_id IS NULL
           AND p.public_gallery_status = 'public' AND p.upload_type IS DISTINCT FROM 'question_to_tutor' AND p.lesson_key IS DISTINCT FROM 'tutor_question'
           AND COALESCE(p.course_key, '${DEFAULT_ACADEMY_COURSE}') = $1
       ),
@@ -53,11 +56,10 @@ export default async function getStudentGallery(req, res) {
     const result = await pool.query(query, [courseKey]);
     return res.status(200).json({ ok: true, course_key: courseKey, photos: result.rows });
   } catch (err) {
-    console.error("getStudentGallery error:", err);
+    console.error("getStudentGallery failed");
     return res.status(500).json({
       ok: false,
-      error: "Internal server error",
-      details: err.message
+      error: "Internal server error"
     });
   }
 }

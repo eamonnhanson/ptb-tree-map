@@ -56,6 +56,8 @@ test('private submission, immutable replay, reviewer approval independent of con
   let row=(await p.db.query('SELECT * FROM photo_uploads_review')).rows[0];assert.equal(row.academy_student_id,1);assert.equal(row.public_gallery_status,'private');assert.equal(row.points_awarded,0);
   assert.equal((await p.call('lesson-progress')).lessons.find(x=>x.lesson_key===lesson).status,'pending');
   assert.equal((await p.call('lesson-file',{subject:other,review_id:first.id})).status,404);
+  const otherHistory=await p.call('lesson-progress',{subject:other,academy_student_id:1});
+  assert.ok(otherHistory.lessons.every(x=>x.submissions.length===0));
   assert.equal((await p.call('lesson-visibility',{subject:other,review_id:first.id,publish:false})).status,404);
   assert.equal((await p.call('public-lesson-file',{review_id:first.id})).status,404);
   assert.equal((await p.call('lesson-file',{review_id:first.id})).private_file_key,file.key);
@@ -73,6 +75,10 @@ test('private submission, immutable replay, reviewer approval independent of con
   assert.equal((await p.db.query('SELECT id FROM photo_uploads_review WHERE '+securePublicCondition)).rows.length,1,'consented and approved work is gallery-eligible');
   await p.call('lesson-visibility',{review_id:first.id,publish:false});assert.equal((await p.call('public-lesson-file',{review_id:first.id})).status,404);
   assert.equal((await p.db.query('SELECT points FROM academy_point_events')).rows[0].points,1,'withdrawal retains earned point');
+  assert.equal((await p.db.query('SELECT id FROM photo_uploads_review WHERE '+securePublicCondition)).rows.length,0);
+  assert.equal((await p.call('lesson-file',{review_id:first.id})).status,200);
+  await p.call('lesson-visibility',{review_id:first.id,publish:true,publicConsent:true});
+  assert.equal((await p.call('public-lesson-file',{review_id:first.id})).status,404,'renewed consent requires renewed review');
   await p.db.exec("INSERT INTO photo_uploads_review(academy_student_id,course_key,lesson_key,review_status,points_awarded) VALUES(1,'online_tree_planting','lesson_4_co2_increase','approved',8),(1,'online_tree_planting','onboarding','approved',2)");
   const progress=await p.call('lesson-progress');assert.equal(progress.required_count,8);assert.equal(progress.approved_required,1);
   await reviewSecureSubmission(p.pool,first.id,'hide');assert.equal((await p.db.query('SELECT points FROM academy_point_events')).rows[0].points,1);
@@ -139,4 +145,46 @@ test('connection and rollback failures log only safe fields and preserve the ori
  await assert.rejects(reviewSecureSubmission(pool,'private-id','reject',{logger}),e=>e===error);
  assert.deepEqual(logs.pop(),['academy_secure_review_failed',{action:'reject',stage:'lock_review',sqlstate:'unknown',rollback:'failed'}]);assert.equal(released,true);
  await assert.rejects(reviewSecureSubmission(pool,'private-id','hide',{logger:{warn(){throw Error('logger failure');}}}),e=>e===error);
+});
+
+test('public gallery allowlist drops contact, credentials, filenames and reviewer metadata for secure and legacy rows',async()=>{
+ const {createPhotoReviewGalleryHandler}=await import('../api/getPhotoReviewGallery.js');
+ const privateFields={uploader_email:'hidden@example.invalid',portal_subject:subject,private_file_key:file.key,original_file_name:'hidden@example.invalid.png',reviewed_by:'private reviewer',uploaded_by:'internal',staff_id:'internal',future_secret:'secret'};
+ for(const secure_submission of [true,false]){
+  const row={...privateFields,id:'17',secure_submission,has_private_file:true,uploader_name:'Consented name',caption:'Voluntary reflection',academy_student_id:'1',original_file_url:'https://example.invalid/legacy.png'};
+  let sql,headers={};const handler=createPhotoReviewGalleryHandler({dbPool:{async query(q){sql=q;return {rows:[row]};}}});
+  const res={set(k,v){headers[k]=v;},status(){return this;},json(body){this.body=body;return this;}};
+  await handler({method:'GET',query:{student_uploads:'1',search:'hidden@example.invalid'}},res);
+  const photo=res.body.photos[0];for(const key of Object.keys(privateFields))assert.equal(photo[key],undefined,key);
+  assert.equal(photo.uploader_name,'Consented name');assert.equal(photo.academy_student_id,'1');assert.equal(photo.caption,'Voluntary reflection');
+  assert.equal(headers['Cache-Control'],'no-store');assert.doesNotMatch(sql,/uploader_email ILIKE/);
+  assert.equal(photo.original_file_url,secure_submission?'https://ketso-uploader.pages.dev/api/student/academy-public-file/17':'https://example.invalid/legacy.png');
+ }
+});
+
+test('legacy contact search requires existing reviewer authentication before any query',async()=>{
+ const source=await readFile(new URL('../server.js',import.meta.url),'utf8');
+ const start=source.indexOf('app.get("/api/academy-student-search"');
+ const route=source.slice(start,source.indexOf('\n});',start)+4);let handler,queries=0;
+ const pool={async query(){queries++;return {rows:[{id:1,email:'operator-only@example.invalid'}]};}};
+ const app={get(path,fn){handler=fn;}};
+ const requireAdmin=(req,res)=>{if(req.headers['x-admin-key']!=='synthetic'){res.status(401).json({ok:false});return false;}return true;};
+ Function('app','pool','requireAdmin',route)(app,pool,requireAdmin);
+ const res={set(){},status(code){this.code=code;return this;},json(body){this.body=body;return this;}};
+ await handler({headers:{},query:{q:'Synthetic'}},res);assert.equal(res.code,401);assert.equal(queries,0);
+ await handler({headers:{'x-admin-key':'synthetic'},query:{q:'Synthetic'}},res);assert.equal(queries,1);assert.equal(res.body.students[0].email,'operator-only@example.invalid');
+});
+
+test('public gallery filters legacy unknown consent and secure private/withdrawn work in PostgreSQL',async()=>{
+ const p=await fixture();try{
+  const {createPhotoReviewGalleryHandler}=await import('../api/getPhotoReviewGallery.js');
+  await p.db.exec("INSERT INTO photo_uploads_review(academy_student_id,verification_status,public_gallery_status,consent_given) VALUES(1,'approved','public',NULL),(1,'approved','public',false),(1,'approved','public',true)");
+  const first=await p.call('lesson-submit',body());
+  const handler=createPhotoReviewGalleryHandler({dbPool:{async query(sql,values){const where=sql.slice(sql.indexOf('WHERE '),sql.indexOf('ORDER BY'));return p.db.query('SELECT id FROM photo_uploads_review '+where,values);}}});
+  async function gallery(){const res={set(){},status(){return this;},json(body){this.body=body;}};await handler({method:'GET',query:{student_uploads:'1'}},res);return res.body.photos;}
+  assert.equal((await gallery()).length,1);
+  await p.call('lesson-visibility',{review_id:first.id,publish:true,publicConsent:true});await reviewSecureSubmission(p.pool,first.id,'approve',{publish:true});assert.equal((await gallery()).length,2);
+  await p.call('lesson-visibility',{review_id:first.id,publish:false});assert.equal((await gallery()).length,1);
+  assert.equal((await p.db.query('SELECT points FROM academy_point_events')).rows[0].points,1);
+ }finally{await p.close();}
 });

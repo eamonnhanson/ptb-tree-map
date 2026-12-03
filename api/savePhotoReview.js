@@ -38,8 +38,6 @@ export function createSavePhotoReviewHandler({
       ({ pool: dbPool } = await import("./db.js"));
     }
 
-    console.log("savePhotoReview called. body =", req.body);
-
     const body = req.body || {};
 
     const category = normalize(body.category);
@@ -300,7 +298,7 @@ let uploader_email = normalize(body.uploader_email);
       } catch (err) {
         console.warn(
           "Could not resolve academy student details:",
-          err.message
+          "lookup failed"
         );
       }
 
@@ -324,11 +322,8 @@ let uploader_email = normalize(body.uploader_email);
        */
       if (!academy_whatsapp) {
         console.warn(
-          `${category} upload saved without academy_whatsapp`,
-          {
-            academy_student_id,
-            uploader_email
-          }
+          "Legacy upload saved without a WhatsApp contact",
+          "contact staff if follow-up is needed"
         );
       }
 
@@ -416,12 +411,10 @@ let uploader_email = normalize(body.uploader_email);
 
       ai_status = "checked";
 
-      console.log("AI description:", ai_description);
-      console.log("AI feedback:", ai_feedback);
     } catch (err) {
       ai_status = "failed";
       ai_feedback = null;
-      console.log("AI failed:", err.message);
+      console.log("AI description unavailable");
     }
 
     const query = `
@@ -539,18 +532,6 @@ let uploader_email = normalize(body.uploader_email);
       ...(submission_section ? [submission_section] : [])
     ];
 
-    console.log("savePhotoReview staff status check =", {
-      isStaffUpload,
-      category,
-      linked_entity_type,
-      upload_context,
-      public_gallery_status,
-      verification_status,
-      review_status
-    });
-
-    console.log("savePhotoReview query values =", values);
-
     const result = await dbPool.query(query, values);
     const reviewId = result.rows[0]?.id;
 
@@ -568,7 +549,7 @@ let uploader_email = normalize(body.uploader_email);
       submission_section
     });
   } catch (err) {
-    console.error("savePhotoReview error:", err);
+    console.error("savePhotoReview failed");
 
     if (isRequestedStaffVideo(req.body)) {
       return res.status(500).json({
@@ -580,8 +561,7 @@ let uploader_email = normalize(body.uploader_email);
 
     return res.status(500).json({
       ok: false,
-      error: "Internal server error",
-      details: err.message
+      error: "Internal server error"
     });
   }
   };

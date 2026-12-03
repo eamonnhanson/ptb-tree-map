@@ -359,6 +359,7 @@ app.post("/api/academy-submit-upload", async (req, res) => {
 // =====================================================
 
 app.get("/api/academy-student", async (req, res) => {
+  res.set("Cache-Control", "no-store");
   const token = String(req.query.token || "").trim();
 
   if (!token) {
@@ -473,6 +474,8 @@ app.get("/api/academy-student", async (req, res) => {
 // =====================================================
 
 app.get("/api/academy-student-search", async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  if (!requireAdmin(req, res)) return;
   const q = String(req.query.q || "").trim().replace(/\s+/g, " ");
 
   if (q.length < 2) {
@@ -994,6 +997,7 @@ app.post("/api/academy-hide-upload", async (req, res) => {
   }
 });
 app.get("/api/student-profile/:id", async (req, res) => {
+  res.set("Cache-Control", "no-store");
   try {
     const studentId = Number(req.params.id);
     const courseKey = normalizeCourseKey(req.query.course_key);
@@ -1012,8 +1016,6 @@ app.get("/api/student-profile/:id", async (req, res) => {
       SELECT
         s.id,
         s.full_name,
-        s.email,
-        s.whatsapp,
         s.track,
         s.cohort,
         s.status,
@@ -1025,6 +1027,9 @@ app.get("/api/student-profile/:id", async (req, res) => {
         ON p.academy_student_id = s.id
        AND p.review_status = 'approved'
       WHERE s.id = $1
+        AND EXISTS (SELECT 1 FROM photo_uploads_review visible WHERE visible.academy_student_id=s.id
+          AND visible.consent_given=true AND visible.public_gallery_status='public'
+          AND visible.review_status='approved' AND visible.portal_submission_id IS NULL)
       GROUP BY s.id
       LIMIT 1
       `,
@@ -1051,7 +1056,6 @@ app.get("/api/student-profile/:id", async (req, res) => {
         cropped_file_url,
         original_file_url,
         ai_description,
-        ai_feedback,
         points_awarded,
         approved_at,
         created_at_utc
@@ -1060,6 +1064,11 @@ app.get("/api/student-profile/:id", async (req, res) => {
         AND COALESCE(course_key, '${DEFAULT_ACADEMY_COURSE}') = $2
         AND review_status = 'approved'
         AND is_visible_in_gallery = true
+        AND public_gallery_status = 'public'
+        AND portal_submission_id IS NULL
+        AND consent_given = true
+        AND upload_type IS DISTINCT FROM 'question_to_tutor'
+        AND lesson_key IS DISTINCT FROM 'tutor_question'
       ORDER BY approved_at DESC NULLS LAST, created_at_utc DESC
       `,
       [studentId, courseKey]
@@ -1067,7 +1076,7 @@ app.get("/api/student-profile/:id", async (req, res) => {
 
     const pointEventsResult = await pool.query(
       `
-      SELECT event_key, event_label, points, metadata, source_id
+      SELECT event_key, event_label, points, source_id
       FROM academy_point_events
       WHERE academy_student_id = $1
         AND COALESCE(metadata->>'course_key', '${DEFAULT_ACADEMY_COURSE}') = $2
@@ -1094,10 +1103,10 @@ app.get("/api/student-profile/:id", async (req, res) => {
     });
 
   } catch (err) {
-    console.error("student-profile error:", err);
+    console.error("student-profile failed");
     return res.status(500).json({
       ok: false,
-      error: err.message
+      error: "Profile unavailable"
     });
   }
 });
