@@ -110,3 +110,33 @@ test('legacy unsafe read/write boundaries exclude secure rows; public URL remain
  const gallery=await readFile(new URL('../api/getPhotoReviewGallery.js',import.meta.url),'utf8');assert.match(gallery,/conditions.push\(securePublicCondition\)/);
  const row=publicSecureUpload({id:'3',secure_submission:true,has_private_file:true});assert.equal(row.original_file_url,'https://ketso-uploader.pages.dev/api/student/academy-public-file/3');
 });
+
+test('safe diagnostics identify point permission failures and rollback review/points together',async()=>{
+ const p=await fixture();try{
+  const first=await p.call('lesson-submit',body());const logs=[];
+  const denied=Object.assign(new Error('private reflection and database detail'),{code:'42501',detail:'student content',query:'sensitive SQL',parameters:['secret'],constraint:'private-name'});
+  const pool={async connect(){return {release(){},async query(sql,values){
+   if(sql.startsWith('INSERT INTO academy_point_events'))throw denied;
+   return p.client.query(sql,values);
+  }};}};
+  await assert.rejects(reviewSecureSubmission(pool,first.id,'approve',{reason:'private feedback',logger:{warn(...args){logs.push(args);}}}),error=>error===denied);
+  assert.deepEqual(logs,[['academy_secure_review_failed',{action:'approve',stage:'insert_point_event',sqlstate:'42501',rollback:'succeeded'}]]);
+  const row=(await p.db.query('SELECT review_status,points_awarded,public_gallery_status FROM photo_uploads_review WHERE id=$1',[first.id])).rows[0];
+  assert.deepEqual(row,{review_status:'pending',points_awarded:0,public_gallery_status:'private'});
+  await p.db.exec(await readFile(new URL('../docs/sql/academy_secure_review_inspect.sql',import.meta.url),'utf8'));
+  assert.equal((await p.db.query('SELECT count(*)::int n FROM academy_point_events')).rows[0].n,0);
+  await reviewSecureSubmission(p.pool,first.id,'approve',{logger:{warn(){assert.fail('success must not log');}}});
+  await reviewSecureSubmission(p.pool,first.id,'approve');
+  assert.equal((await p.db.query('SELECT count(*)::int n FROM academy_point_events')).rows[0].n,1);
+ }finally{await p.close();}
+});
+test('connection and rollback failures log only safe fields and preserve the original error',async()=>{
+ const logs=[],error=Object.assign(new Error('password=private'),{code:'a secret code'}),logger={warn(...args){logs.push(args);}};
+ await assert.rejects(reviewSecureSubmission({async connect(){throw error;}},'private-id','approve',{logger}),e=>e===error);
+ assert.deepEqual(logs.pop(),['academy_secure_review_failed',{action:'approve',stage:'connect',sqlstate:'unknown',rollback:'not_started'}]);
+ let released=false;
+ const pool={async connect(){return {async query(sql){if(sql==='BEGIN')return {};throw error;},release(){released=true;}};}};
+ await assert.rejects(reviewSecureSubmission(pool,'private-id','reject',{logger}),e=>e===error);
+ assert.deepEqual(logs.pop(),['academy_secure_review_failed',{action:'reject',stage:'lock_review',sqlstate:'unknown',rollback:'failed'}]);assert.equal(released,true);
+ await assert.rejects(reviewSecureSubmission(pool,'private-id','hide',{logger:{warn(){throw Error('logger failure');}}}),e=>e===error);
+});
