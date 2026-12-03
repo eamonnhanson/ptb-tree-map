@@ -6,9 +6,12 @@ const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
 const visible="consent_given=true AND review_status='approved' AND verification_status='approved' AND public_gallery_status='public'";
 export const securePublicCondition=`(portal_submission_id IS NULL OR (${visible}))`;
 export function publicSecureUpload(row){
- if(!row.secure_submission)return row;
+ // Deliberate public contract: future database columns cannot become public implicitly.
+ const fields=['id','category','linked_entity_type','linked_entity_name','cropped_file_url','original_file_url','mime_type','duration_seconds','review_status','verification_status','public_gallery_status','upload_context','academy_student_id','academy_track','academy_cohort','course_key','lesson_key','submission_section','uploader_name','staff_category','selected_category','staff_name','file_type','caption','ai_description','created_at_utc'];
+ const projected=Object.fromEntries(fields.filter(key=>Object.hasOwn(row,key)).map(key=>[key,row[key]]));
+ if(!row.secure_submission)return projected;
  const url=row.has_private_file?`https://ketso-uploader.pages.dev/api/student/academy-public-file/${row.id}`:null;
- return {...row,cropped_file_url:url,original_file_url:url};
+ return {...projected,cropped_file_url:url,original_file_url:url};
 }
 export async function lessonAccess(client,a,lesson){
  if(!required.includes(lesson))throw fail(400,'Choose an assessed Online Agroforestry lesson.');

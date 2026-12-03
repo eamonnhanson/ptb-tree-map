@@ -3,6 +3,7 @@ import { DEFAULT_ACADEMY_COURSE, normalizeCourseKey, submissionSectionLabel } fr
 
 export function createPhotoReviewGalleryHandler({ dbPool = null } = {}) {
   return async function getPhotoReviewGallery(req, res) {
+  res.set?.("Cache-Control", "no-store");
   if (req.method !== "GET") {
     return res.status(405).json({ ok: false, error: "Method not allowed" });
   }
@@ -21,8 +22,6 @@ export function createPhotoReviewGalleryHandler({ dbPool = null } = {}) {
     const requestedCourse = normalize(req.query.course_key);
     const studentUploads = req.query.student_uploads === "1";
 
-    console.log("photo-review-gallery endpoint called");
-    console.log("photo-review-gallery selected category:", category || "all");
 
     let conditions;
 
@@ -66,6 +65,7 @@ export function createPhotoReviewGalleryHandler({ dbPool = null } = {}) {
     );
 
     conditions.push(securePublicCondition);
+    conditions.push("(academy_student_id IS NULL OR consent_given = true)");
     const values = [];
 
     if (category && category !== "all") {
@@ -94,7 +94,6 @@ export function createPhotoReviewGalleryHandler({ dbPool = null } = {}) {
         category ILIKE $${values.length}
         OR linked_entity_name ILIKE $${values.length}
         OR uploader_name ILIKE $${values.length}
-        OR uploader_email ILIKE $${values.length}
         OR caption ILIKE $${values.length}
         OR ai_description ILIKE $${values.length}
         OR academy_track ILIKE $${values.length}
@@ -158,9 +157,8 @@ export function createPhotoReviewGalleryHandler({ dbPool = null } = {}) {
       LIMIT 300;
     `;
 
-    console.log("photo-review-gallery SQL params:", values);
+
     const result = await dbPool.query(query, values);
-    console.log("photo-review-gallery row count returned:", result.rowCount);
 
     return res.status(200).json({
       ok: true,
@@ -168,11 +166,10 @@ export function createPhotoReviewGalleryHandler({ dbPool = null } = {}) {
     });
 
   } catch (err) {
-    console.error("getPhotoReviewGallery error:", err);
+    console.error("getPhotoReviewGallery failed");
     return res.status(500).json({
       ok: false,
-      error: "Internal server error",
-      details: err.message
+      error: "Internal server error"
     });
   }
   };

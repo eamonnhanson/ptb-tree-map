@@ -48,7 +48,7 @@ explicit private-assessment behavior requested for phase 4; legacy approvals rem
 Retries update the existing event; rejection removes it. Hide or consent withdrawal retains earned
 points. No historical point/event rows are rewritten or backfilled.
 
-Publication is an independent, unchecked choice covering reflection, attachment, name and email.
+Publication is an independent, unchecked choice covering reflection, attachment and name. The privacy-hardening candidate excludes account email.
 Reviewers cannot publish without recorded consent; consent alone also cannot publish. Changing
 consent makes the row private until a reviewer approves public display. Public gallery queries
 require both consent and approval for secure rows, and generate only a gated Cloudflare download
@@ -179,3 +179,59 @@ connection/rollback failures, diagnostic redaction and logger failure. The read-
 SQL also executes against the disposable fixture. No remote inspection SQL, migration, grant,
 production retry, merge or deployment was executed. Signing-key and legacy authorization risks
 remain unchanged. A future approved production check is separate from this code investigation.
+
+## Privacy hardening candidate — 3 December 2026
+
+Backend base: `cf2f08271bbc235f65d2e9fd023a60dbc5bdcf53` (#76 merged).
+Companion uploader base: `38347adfa6561cbf191a812ba9b3f0f31becfb26` (#50 merged).
+No deployment was inspected for this task. The owner's 1 December screenshots attest that
+550 was privately approved after #75, awarded one point and counted as 1/8; we did not fetch,
+retry or change it. This supersedes the earlier unverified outcome note, not the hosted gates.
+
+| Actual route inspected | Contract / change |
+| --- | --- |
+| GET `/api/photo-review-gallery` (all variants) | Explicit response allowlist for legacy and secure rows; no email, original filename, staff/account credentials, reviewer metadata or future columns. Keep public student ID for navigation and consented display name. Email search removed; no-store and generic failures. Secure URLs still use the consent-gated download. Academy legacy rows now require `consent_given=true`; missing consent fails closed. |
+| GET `/api/student-gallery`, `/api/student-profile/:id` | Portal identities excluded as before. Legacy gallery/profile uploads now require recorded consent; profile requires an eligible public legacy row. Contact fields, private feedback and point-event metadata removed; numerical points unchanged. No-store. |
+| POST `/api/academy-portal/public-profiles`, `public-profile`, `public-photo`, `public-lesson-file` | HMAC required even for the server-to-server public operations. Profile list/detail/photo use independent `public_profile` consent. File lookup rechecks lesson consent plus both approvals on every read. Public browser projection of keys remains the uploader's responsibility. |
+| POST signed `lesson-*` | Verified session subject resolves canonical account on Render. Enrolment required for upload/submit; history, withdrawal and existing file access remain available to owners even after enrolment ends. Caller-supplied course/identity cannot select another student. Withdrawal retains point events and private access; re-opt-in requires review. |
+| GET `/api/academy-student?token=...` | Retained operational email under existing personal token; now no-store. Never a public gallery contract. |
+| GET `/api/academy-student-search` | Now existing `requireAdmin` protected, before queries. Old uploader `app.js` populated email and compared the typed address to the same anonymous response: this was not authentication. Companion uploader retires the anonymous proxy and directs students to sign-in/personal links. Token lookup/registration and authorized reviewer contact records are preserved. |
+| Legacy `/api/academy-upload-review`, `/api/academy-submit-upload` | Continue excluding secure rows. Legacy receipt logging in `savePhotoReview` no longer prints bodies, SQL parameters, AI content or raw errors. Legacy write authorization itself remains a separate risk. |
+| `/api/academy-tutor-questions/public` | Existing explicit answered-question projection has no email/credentials; historical public-question semantics unchanged. New private workspace questions use D1, not this route. |
+| Active `apps/ops-console` reviewer function and `/api/academy-secure-file/:id` | Existing Basic authentication, server-only admin header, same-origin JSON mutations and reverse HMAC preserved; no app changes or Netlify deployment needed. Root console is not the active build. |
+
+Uploader public lesson/workspace downloads now use neutral filenames. Private owner/reviewer
+names remain available. Public workspace responses omit internal account UUID and attachment
+names; legacy public profile IDs remain usable. A workspace with no public submissions no longer
+reveals the account name. Public/staff file attachment lookups additionally bind submission owner
+to file owner. Workspace and profile consent remain independent of lesson consent. New wording
+excludes account email and warns students to remove personal details from text/files; no scanning
+or automatic redaction. Arbitrary volunteered content and embedded file metadata can still contain
+personal information. No stored consent is changed or expanded.
+
+Local evidence: 38 backend tests initially passed across academySubmissions, academyPortal,
+manageStaffUploads, staffPhotoReceiptPersistence, academyCourses and tutorQuestions; after added
+cases, academySubmissions passes 10 tests. Ops academy-review plus academyStudentTokenFallback
+passes 7 (48 distinct backend tests total). Synthetic PGlite queries verify legacy null/false
+consent exclusion, secure publication/withdrawal, preserved point event and owner access;
+fixtures cover swapped identity/review/file IDs, unlinked identities and enrollment denial.
+Uploader evidence is in its CURRENT_TASK.md. No broad unrelated suite or remote database test.
+
+Deployment dependency (operator approval required): backend first, then uploader. Backend removes
+public email and gates search even with the currently deployed uploader; old anonymous name search
+will fail safely during the interval, but personal-token and portal flows remain available.
+Uploader adds neutral public filenames, closes its search proxy and updates consent wording.
+No migration, grant, flag, secret, website or Ops build change. Keep these privacy readers and
+legacy guards on rollback; do not restore raw gallery responses or anonymous contact search.
+Neither PR alone establishes hosted acceptance.
+
+Remaining risk: owner-declined signing-key rotation; local isolation is not secure against a
+compromised HMAC key. Legacy receipt/upload identity and query-string admin keys remain weaker
+boundaries. Historical legacy public R2 URLs/canonical portrait URLs may contain identifying names
+and remain directly accessible after an API withdrawal; this patch does not migrate/delete those
+objects or recall downloads/caches. Signed private lesson attachments have no public R2 copy.
+No live schema, grants, production data, provider caching or concurrent hosted behavior was tested.
+Smallest separate authorized acceptance: two approved synthetic accounts; one private lesson with
+file, cross-account denial, authorized private review, opt-in/review then withdrawal, saved public
+URL denial and unchanged point/owner/reviewer access; verify profile/workspace withdrawal separately.
+Do not use submission 550 or invoke email/AI. Record serving SHAs and no-store behavior then.
