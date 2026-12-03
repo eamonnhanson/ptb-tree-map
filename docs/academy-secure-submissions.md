@@ -123,3 +123,59 @@ Validation on 30 November 2026: backend focused suite 69/69 passed; full `npm te
 environment variables were explicitly unset to prevent remote writes). Uploader focused suite
 75/75 passed. Offline secure-submission Chromium flow passed at 320/390/768/1024/1440px,
 including response-loss retry with one uploaded file/receipt, private defaults and withdrawal.
+
+## Approval 550 investigation — 3 December 2026
+
+Owner reported that submission/reflection/private-file upload and reviewer download worked,
+while private approval of 550 left it pending with zero points. No approval was retried and
+no student record or secret was retrieved. No production record, setting or grant was changed.
+
+Confirmed code defect in the original implementation: `$2` was used both as the assignment to
+`review_status` and in `CASE WHEN $2='approved'`. A synthetic PostgreSQL/PGlite table with
+`review_status varchar` reproduces SQLSTATE `42P08` (text versus character varying). The old
+all-text fixture missed this. The transaction abort explains pending status/zero points for
+this failure mode; it is not proof of submission 550's live column definitions or exact error.
+
+While this investigation was paused, PR #75 merged the separate `$8::boolean` condition and
+varchar regression fixture. Read-only Render inspection on 3 December confirms commit
+`664b0601ca060052f4e07bab59feb981c1c7b515` live in deploy `dep-dc7klvqjnfac73c2ek8g`
+(finished 1 December, 22:32:58 UTC). The focused diagnostics PR starts from that commit and
+preserves the already-deployed SQL fix; it does not duplicate or change the points rules.
+
+Render workspace Trees was explicitly confirmed for read-only inspection. Searches for the
+approval route and matching application errors returned no logs in the queried window starting
+1 December. The prior catch returned a generic 503 without logging the underlying error.
+No Render-hosted PostgreSQL instances were listed; available connector access cannot inspect
+the external application database. Live column types, constraints, defaults, triggers, RLS,
+runtime role/grants, and whether approval now succeeds remain unverified. No credentials were
+retrieved to work around that access limit.
+
+The new fixed-schema `academy_secure_review_failed` warning records only action, transaction
+stage, five-character SQLSTATE (or `unknown`) and rollback-command outcome. It covers connection,
+row lock, review update, point update/insert/delete and commit failures. It omits record IDs,
+identity, text, file keys, messages, details, SQL/parameters and stacks. Client responses remain
+generic. A successful rollback command after a connection/commit error is not proof that an
+uncertain commit did not happen; retain the existing refresh-before-retry practice.
+
+Use `docs/sql/academy_secure_review_inspect.sql` on the **actual application-role connection**
+for the remaining schema/grant check. It uses `BEGIN READ ONLY`, a local statement timeout,
+metadata/privilege queries and `ROLLBACK`; no submission contents or modifying SQL are included.
+It checks all review SELECT columns (the lock uses SELECT *), the exact UPDATE columns, point
+SELECT/INSERT/UPDATE/DELETE privileges, point sequence access, defaults, constraints and RLS.
+Confirm the reported search path matches the public-schema application tables before relying
+on it. Running as database owner would not prove the application's grants.
+
+Diagnostic interpretation:
+- `42P08`/`42P18`/`42804`: parameter/type compatibility; inspect the deployed SHA and schema.
+- `42501` at lock/update/insert/delete: inspect the corresponding table/column grants, sequence
+  access and RLS. Submission INSERT success does not prove review UPDATE or point-event access.
+- `42703`/`42P01`: missing column/relation or wrong search path.
+- `23502`/`23503`/`23505`/`23514`: inspect defaults, required columns and constraints; do not
+  disable them or rewrite existing points as a workaround.
+
+Local validation: seven focused tests pass, including the deployed varchar regression, immutable
+retry/event identity, privacy/withdrawal, injected point-insert denial with actual rollback,
+connection/rollback failures, diagnostic redaction and logger failure. The read-only inspection
+SQL also executes against the disposable fixture. No remote inspection SQL, migration, grant,
+production retry, merge or deployment was executed. Signing-key and legacy authorization risks
+remain unchanged. A future approved production check is separate from this code investigation.

@@ -67,15 +67,20 @@ export async function publicLessonFile(client,id){
  if(!r.rows[0]?.private_file_key)throw fail(404,'File not found.');return {ok:true,...r.rows[0]};
 }
 // Runs behind the existing reviewer authentication; new secure rows use the same event identity.
-export async function reviewSecureSubmission(pool,id,action,{publish=false,reason=null}={}){
- const client=await pool.connect();
+export async function reviewSecureSubmission(pool,id,action,{publish=false,reason=null,logger=console}={}){
+ let client,stage='connect';
  try{
+  client=await pool.connect();
+  stage='begin';
   await client.query('BEGIN');
+  stage='lock_review';
   const r=await client.query('SELECT * FROM photo_uploads_review WHERE id=$1 FOR UPDATE',[id]);
   const row=r.rows[0];if(!row?.portal_submission_id){await client.query('ROLLBACK');return null;}
   const approved=action==='approve'||(action==='hide'&&row.review_status==='approved');
   const status=action==='hide'?row.review_status:action==='approve'?'approved':'rejected';
   const isPublic=action==='approve'&&publish&&row.consent_given===true;
+  stage='update_review';
+  // The CASE uses its own boolean: sharing $2 with a text literal conflicts with varchar status columns.
   await client.query(`UPDATE photo_uploads_review SET review_status=$2,verification_status=$3,public_gallery_status=$4,
    is_visible_in_gallery=$5,points_awarded=$6,reviewed_by='admin',reviewed_at_utc=now(),
    approved_at=CASE WHEN $8::boolean THEN COALESCE(approved_at,now()) ELSE approved_at END,rejected_reason=$7 WHERE id=$1`,
@@ -83,13 +88,25 @@ export async function reviewSecureSubmission(pool,id,action,{publish=false,reaso
   // Serialize under the review row lock: retry updates the same event, never adds another.
   if(approved){
    const values=[row.academy_student_id,`approved_upload_${id}`,id,JSON.stringify({review_id:id,course_key:row.course_key,upload_context:'academy_secure'})];
+   stage='update_point_event';
    await client.query("UPDATE academy_point_events SET points=1,metadata=$2::jsonb WHERE source_table='photo_uploads_review' AND source_id=$1",[id,values[3]]);
+   stage='insert_point_event';
    await client.query(`INSERT INTO academy_point_events(academy_student_id,event_key,event_label,points,source_table,source_id,metadata)
     SELECT $1,$2,'Approved lesson submission',1,'photo_uploads_review',$3,$4::jsonb
     WHERE NOT EXISTS(SELECT 1 FROM academy_point_events WHERE source_table='photo_uploads_review' AND source_id=$3)`,values);
-  }else await client.query("DELETE FROM academy_point_events WHERE source_table='photo_uploads_review' AND source_id=$1",[id]);
+  }else {stage='delete_point_event';await client.query("DELETE FROM academy_point_events WHERE source_table='photo_uploads_review' AND source_id=$1",[id]);}
+  stage='commit';
   await client.query('COMMIT');return {ok:true,upload:{id,review_status:status,points_awarded:approved?1:0,public_gallery_status:isPublic?'public':'private'}};
- }catch(e){await client.query('ROLLBACK').catch(()=>{});throw e;}finally{client.release();}
+ }catch(e){
+  // Fixed schema only: never serialize errors, messages, SQL, parameters, IDs or student content.
+  let rollback='not_started';
+  if(client){try{await client.query('ROLLBACK');rollback='succeeded';}catch{rollback='failed';}}
+  try{logger.warn('academy_secure_review_failed',{
+   action:['approve','reject','hide'].includes(action)?action:'unknown',stage,
+   sqlstate:typeof e?.code==='string'&&/^[0-9A-Z]{5}$/.test(e.code)?e.code:'unknown',rollback
+  });}catch{} // Diagnostics cannot change the transactional outcome or response.
+  throw e;
+ }finally{client?.release();}
 }
 export async function reviewerFile(pool,id,env=process.env,fetchImpl=fetch){
  const r=await pool.query('SELECT private_file_key FROM photo_uploads_review WHERE id=$1 AND portal_submission_id IS NOT NULL',[id]);
