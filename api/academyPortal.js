@@ -1,4 +1,5 @@
 import { secureSubmissionAction, publicLessonFile } from './academySubmissions.js';
+import { privateCourseProgress } from './academyProgress.js';
 import {createHmac, timingSafeEqual, createHash} from 'node:crypto';
 import {Router} from 'express';
 const fail=(status,message)=>Object.assign(new Error(message),{status});
@@ -109,9 +110,13 @@ export function createAcademyPortalRouter(pool,env=process.env){
    if(action!=='profile')throw fail(404,'Unknown operation.');
    const student=await client.query('SELECT id::text,full_name FROM academy_students WHERE id=$1',[a.academy_student_id]);
    const courses=await client.query('SELECT course_key,cohort,status,enrollment_token FROM academy_course_enrollments WHERE academy_student_id=$1 ORDER BY enrolled_at',[a.academy_student_id]);
-   const progress=await client.query("SELECT COALESCE(course_key,'online_tree_planting') AS course_key,count(DISTINCT lesson_key)::int AS approved_lessons,COALESCE(sum(points_awarded),0)::int AS points FROM photo_uploads_review WHERE academy_student_id=$1 AND review_status='approved' GROUP BY COALESCE(course_key,'online_tree_planting')",[a.academy_student_id]);
+   const reviews=await client.query(`SELECT id::text,course_key,lesson_key,review_status,verification_status,points_awarded,
+    COALESCE(to_jsonb(p)->>'approved_at',to_jsonb(p)->>'reviewed_at_utc') AS awarded_at
+    FROM photo_uploads_review p WHERE academy_student_id=$1
+    ORDER BY created_at_utc DESC NULLS LAST,id DESC`,[a.academy_student_id]);
+   const progress=privateCourseProgress(reviews.rows,courses.rows);
    const portrait=a.photo_key?{}:await canonicalPortrait(client,a.academy_student_id);
-   return res.json({ok:true,photo_url:portrait.photo_url||null,student:student.rows[0],enrolments:courses.rows,progress:progress.rows,public_profile:a.public_profile,photo_key:a.photo_key,revision:a.revision});
+   return res.json({ok:true,photo_url:portrait.photo_url||null,student:student.rows[0],enrolments:courses.rows,progress_version:2,progress,public_profile:a.public_profile,photo_key:a.photo_key,revision:a.revision});
   }catch(e){
    if(client)await client.query('ROLLBACK').catch(()=>{});
    const status=e.status||({'42501':403,'23505':409,'22023':400}[e.code])||503;

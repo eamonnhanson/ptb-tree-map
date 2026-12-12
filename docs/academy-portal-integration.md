@@ -1,5 +1,46 @@
 # Academy portal coordinated release candidate
 
+Current implementation task and evidence: [private progress explanations](codex/CURRENT_TASK.md).
+The earlier release/configuration observations below are retained as history.
+
+## Private progress explanations: 12 December 2026
+
+This candidate adds owner-only explanations to the existing signed `profile` operation.
+It requires no schema migration, permission change, point recalculation or new endpoint.
+It starts from backend `6ee4cdc608702d2637ca6f00b7c38808af45049d`; it has not been merged or
+deployed. The companion uploader should release after this additive backend change.
+
+The response adds `progress_version: 2`. Existing `progress` entries retain `course_key`,
+`approved_lessons` and `points`, with these additional fields:
+
+| Field | Meaning |
+| --- | --- |
+| `required_count` | Canonical required lesson count, or `null` for an unknown historical course. |
+| `approved_required` | Distinct approved required lessons, or `null` without a known curriculum. |
+| `lessons` | Canonical required keys in order, each with `lesson_key`, `name` and `status` (`approved`, `pending`, `rejected`, `not_submitted`). |
+| `point_entries` | Each approved review contribution with `submission_id`, `lesson_key`, `lesson_name`, `points`, `awarded_at`, `required`. Dates remain `null` if no approval/review date was recorded. |
+
+All enrolled courses appear, including zero progress, plus historical courses found in the
+owner's review records. `approved_lessons` preserves the old distinct non-null approved-key
+count; it can include onboarding or older non-required keys. Required completion counts only
+keys in the existing course registry. Each approved review is a separate point contribution,
+so several submissions for one lesson can produce multiple points while completing one lesson.
+Zero and historical point values remain visible, without inventing why an old award was zero.
+
+Totals and detail come from the same `photo_uploads_review` snapshot, resolved using the
+signed account's canonical identity. The caller cannot select a different student by supplying
+an ID or course. The detail projection contains no reflection, attachment, email, storage key,
+account subject or reviewer metadata. Existing public operations receive none of these fields.
+The separate `academy_point_events` ledger and its writers are not altered or re-summed here.
+Publication withdrawal remains independent of secure lesson approval and earned points.
+
+Local validation passes 19 focused tests across progress, portal and secure submissions, using
+synthetic PostgreSQL and localhost HTTP only. Hosted schema/grants and production acceptance
+were not rechecked. Existing wider privacy acceptance and historical sales-points questions
+remain documented in CURRENT_TASK; no sales-based scoring rule is introduced.
+
+## Historical coordinated release notes
+
 Draft PR #38, feature/academy-portal; companion backend feature/academy-portal-backend.
 Backend PR #69 is deployed under prior authorization. PR #38 merge/deployment and all activation remain unauthorized.
 This candidate extends the existing infrastructure; it does not introduce a second student registry.
