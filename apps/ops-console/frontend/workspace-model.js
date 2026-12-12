@@ -10,11 +10,30 @@ export const LINKS = Object.freeze({
   reviews: 'https://map.planteenboom.nu/automation-dashboard/ketso/admin-review/',
   questions: 'https://map.planteenboom.nu/automation-dashboard/follow-up/tutor-questions/',
   admin: 'https://ketso-uploader.pages.dev/admin-gallery/',
+  onboarding: 'https://ketso-uploader.pages.dev/academy-onboarding/',
   student: 'https://ketso-uploader.pages.dev/student-gallery/',
   gallery: 'https://ketso-uploader.pages.dev/gallery',
   uploader: 'https://ketso-uploader.pages.dev/',
   staff: 'https://ketso-uploader.pages.dev/staff-upload-dashboard/'
 });
+export const GALLERIES = [
+  {
+    title: 'Admin Gallery', image: 'admin', href: LINKS.admin,
+    description: 'Review submissions before publication.',
+    actions: [['Admin review', LINKS.reviews], ['Review secure lessons', 'academy-review.html']]
+  },
+  {
+    title: 'Student Gallery', image: 'student', href: LINKS.student,
+    description: 'View approved assignments, points and student progress.',
+    actions: [['Academy onboarding', LINKS.onboarding], ['Content uploader', LINKS.uploader]]
+  },
+  {
+    title: 'KETSO Gallery', image: 'public', href: LINKS.gallery,
+    description: 'Browse published photos and videos from staff and projects.',
+    actions: [['Content uploader', LINKS.uploader], ['Staff upload dashboard', LINKS.staff]]
+  }
+];
+
 export function buildTasks(workspace) {
   const tasks = [], sources = workspace.sources || {};
   const add = (id, group, title, observed, action, extra = {}) => tasks.push({

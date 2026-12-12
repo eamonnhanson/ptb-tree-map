@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { loadWorkspace } from '../functions/_shared/workspace.js';
-import { buildTasks } from '../frontend/workspace-model.js';
+import { buildTasks, GALLERIES } from '../frontend/workspace-model.js';
 import { handler } from '../functions/workspace.js';
 
 const rows=()=>Promise.resolve({rows:[],truncated:false,limit:100});
@@ -97,4 +97,17 @@ test('new UI renders source content as text and ships no external scripts or dem
   assert.doesNotMatch(read('index.html'),/<script[^>]+src="https:/);
   assert.match(read('index.html'),/legacy.html/);
   for(const route of ['tree-map','csr','academy','upload'])assert.ok(read('index.html').includes('#'+route));
+});
+
+test('Academy galleries bundle local artwork and their matching dashboard routes',()=>{
+  const base='https://ketso-uploader.pages.dev/';
+  assert.deepEqual(GALLERIES.map(g=>[g.title,g.href,...g.actions.map(a=>a[1])]),[
+    ['Admin Gallery',base+'admin-gallery/','https://map.planteenboom.nu/automation-dashboard/ketso/admin-review/','academy-review.html'],
+    ['Student Gallery',base+'student-gallery/',base+'academy-onboarding/',base],
+    ['KETSO Gallery',base+'gallery',base,base+'staff-upload-dashboard/']
+  ]);
+  for(const g of GALLERIES){
+    const image=readFileSync(new URL('../frontend/assets/'+g.image+'-gallery.png',import.meta.url));
+    assert.equal(image.readUInt32BE(0),0x89504e47);
+  }
 });
