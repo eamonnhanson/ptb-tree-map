@@ -43,7 +43,7 @@ test('synthetic PostgreSQL: migration, multi-course registration, replay, secure
  const attacker=[...existing];attacker[1]='33333333-3333-4333-8333-333333333333';attacker[8]='33333333-3333-4333-8333-333333333334';
  await assert.rejects(call(attacker),/unique constraint/);
  assert.equal((await db.query('SELECT count(*)::int n FROM academy_portal_accounts')).rows[0].n,2);
- await db.exec('CREATE TABLE photo_uploads_review(academy_student_id bigint,course_key text,lesson_key text,points_awarded int,review_status text)');
+ await db.exec('CREATE TABLE photo_uploads_review(id bigserial PRIMARY KEY,academy_student_id bigint,course_key text,lesson_key text,points_awarded int,review_status text)');
  const app=express();app.use(express.json({verify(req,_res,b){req.rawBody=b.toString();}}));
  app.use('/api/academy-portal',createAcademyPortalRouter({async connect(){return {query:(...args)=>db.query(...args),release(){}};}},{ACADEMY_PORTAL_ENABLED:'true',ACADEMY_PORTAL_SECRET:secret,ACADEMY_PORTAL_ISSUER:'synthetic'}));
  const server=app.listen(0,'127.0.0.1');await new Promise(resolve=>server.once('listening',resolve));
@@ -67,7 +67,7 @@ test('synthetic PostgreSQL: migration, multi-course registration, replay, secure
 
   assert.equal((await api('connect',identity)).status,200,'retry is idempotent');
   const profile=await (await api('profile',{subject:identity.subject})).json();
-  assert.equal(profile.student.full_name,'Returning Learner');assert.equal(profile.photo_url,'https://photos.example.invalid/portrait.jpg');assert.equal(profile.public_profile,true);assert.equal(profile.progress[0].points,17);assert.equal(profile.enrolments.length,1);assert.equal(profile.enrolments[0].status,'withdrawn');assert.equal(profile.enrolments[0].enrollment_token,'retained-course-proof');
+  assert.equal(profile.student.full_name,'Returning Learner');assert.equal(profile.photo_url,'https://photos.example.invalid/portrait.jpg');assert.equal(profile.public_profile,true);assert.equal(profile.progress.find(p=>p.course_key==='online_tree_planting').points,17);assert.equal(profile.enrolments.length,1);assert.equal(profile.enrolments[0].status,'withdrawn');assert.equal(profile.enrolments[0].enrollment_token,'retained-course-proof');
   assert.equal((await api('connect',{...identity,subject:'55555555-5555-4555-8555-555555555555'})).status,409);
   assert.equal((await api('connect',{...identity,email:'unknown@example.invalid'})).status,404);
   assert.equal((await api('profile-update',{subject:identity.subject,name:'Returning Learner',consent:false,revision:0})).status,200);
