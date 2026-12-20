@@ -24,7 +24,7 @@ async function request(route,body){
  return data;
 }
 function clearSession(){
- token=null;signedInName='';role='';$('admin-overview').hidden=true;$('admin-toggle').hidden=true;$('admin-toggle').setAttribute('aria-pressed','false');$('accounts').replaceChildren();$('assign-tutor').replaceChildren();$('assign-learner').replaceChildren();window.KetsoAssessment?.clear();clearTimeout(idleTimer);$('workspace').hidden=true;$('auth').hidden=false;
+ token=null;signedInName='';role='';$('admin-overview').hidden=true;$('admin-toggle').hidden=true;$('training-nav').hidden=true;$('admin-toggle').setAttribute('aria-pressed','false');$('accounts').replaceChildren();$('assign-tutor').replaceChildren();$('assign-learner').replaceChildren();window.KetsoAssessment?.clear();clearTimeout(idleTimer);$('workspace').hidden=true;$('auth').hidden=false;
  $('identity').textContent='';$('scope').replaceChildren();$('ai').textContent='';switchMode('login');
 }
 function idle(){clearTimeout(idleTimer);if(token)idleTimer=setTimeout(()=>{clearSession();msg(tr('Uitgelogd wegens inactiviteit.','Signed out due to inactivity.'));},30*60*1000);}
@@ -33,6 +33,8 @@ async function refresh(){
  if(window.KetsoAssessment&&!window.KetsoAssessment.canLeave())return;
  const [profile,scope]=await Promise.all([request('me'),request('scope')]);role=profile.identity.role;
  $('identity').textContent=signedInName+' · '+roleName(role);
+ $('workspace-title').textContent=role==='admin'?tr('Beheeromgeving','Administration'):role==='tutor'?tr('Begeleidersomgeving','Tutor workspace'):tr('Mijn leeromgeving','My learning workspace');
+ $('training-nav').textContent=role==='learner'?tr('Mijn trainingen','My training'):tr('Trainingen beheren','Manage training');
  $('admin-toggle').hidden=!['admin','tutor'].includes(role);
  if(role==='learner')$('admin-overview').hidden=true;
  $('ai').textContent='';$('scope-title').textContent=role==='learner'?tr('Mijn toegang','My access'):tr('Toegewezen studenten','Assigned students');
@@ -41,7 +43,8 @@ async function refresh(){
  for(const name of labels.length?labels:[tr('Geen toegewezen studenten.','No assigned students.')]){const li=document.createElement('li');li.textContent=name;$('scope').append(li);}
  $('auth').hidden=true;$('workspace').hidden=false;idle();
  if(!$('admin-overview').hidden)await loadAccounts();
- await window.KetsoAssessment?.mount({api,request,role,accountId:profile.identity.account_id,externalApproval:false,learningOnly:authConfig.learning_only===true,learners:scope.assigned_learners,run,msg,token:()=>token});
+ await window.KetsoAssessment?.mount({api,request,role,accountId:profile.identity.account_id,externalApproval:false,learningOnly:authConfig.learning_only===true,learners:scope.assigned_learners,run,msg,tr,token:()=>token});
+ $('training-nav').hidden=$('assessment-module').hidden;
 }
 async function run(button,action){
  if(busy)return;busy=true;button.disabled=true;msg('');
@@ -95,6 +98,7 @@ $('invite').addEventListener('submit',e=>{e.preventDefault();run(e.submitter,asy
 const assign=(button,active)=>run(button,async()=>{await request('assign',{tutor_id:$('assign-tutor').value,learner_id:$('assign-learner').value,active});await refresh();msg(tr('Toewijzing bijgewerkt.','Assignment updated.'));});
 $('assign').addEventListener('submit',e=>{e.preventDefault();assign(e.submitter,true);});
 $('unassign').addEventListener('click',e=>assign(e.currentTarget,false));
+$('training-nav').addEventListener('click',()=>{const section=$('assessment-module');if(!section.hidden){section.focus({preventScroll:true});section.scrollIntoView({block:'start'});}});
 $('refresh').addEventListener('click',e=>run(e.currentTarget,refresh));
 $('logout').addEventListener('click',e=>run(e.currentTarget,async()=>{if(window.KetsoAssessment&&!window.KetsoAssessment.canLeave())return;try{await request('logout',{});}finally{clearSession();}}));
 for(const event of ['pointerdown','keydown'])document.addEventListener(event,idle,{passive:true});

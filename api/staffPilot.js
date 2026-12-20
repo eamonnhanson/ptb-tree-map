@@ -243,10 +243,10 @@ export function createStaffPilotRouter({ env = process.env, pool: injectedPool, 
   }
   // Same-origin, no external scripts, no persistent browser credential storage.
   const uiDir=new URL('./staff-pilot-ui/',import.meta.url);
-  for(const [route,file] of [['/workspace','index.html'],['/workspace.js','workspace.js'],['/workspace.css','workspace.css'],['/assessment.js','assessment.js']]){
+  for(const [route,file] of [['/workspace','index.html'],['/workspace.js','workspace.js'],['/workspace.css','workspace.css'],['/ketso-logo.webp','ketso-logo.webp'],['/assessment.js','assessment.js']]){
     router.get(route,(req,res)=>{
       res.set('Referrer-Policy','no-referrer');
-      res.set('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
+      res.set('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
       res.sendFile(fileURLToPath(new URL(file,uiDir)),{cacheControl:false});
     });
   }

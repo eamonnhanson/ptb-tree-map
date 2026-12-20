@@ -10,7 +10,9 @@ assertCleanLocalEnvironment();
 const tools=process.argv[2];assert.ok(tools&&path.isAbsolute(tools));
 const require=createRequire(path.join(tools,'package.json'));
 const {chromium:pw}=require('playwright-core');
-const chromium=(await import(pathToFileURL(require.resolve('@sparticuz/chromium')).href)).default;
+const browserPath=process.argv[3];
+if(browserPath)assert.ok(path.isAbsolute(browserPath));
+const chromium=browserPath?null:(await import(pathToFileURL(require.resolve('@sparticuz/chromium')).href)).default;
 const app=express();app.use(express.json({limit:'100kb'}));
 const ui=fileURLToPath(new URL('../../api/staff-pilot-ui/',import.meta.url));
 app.use('/api/academy-staff-pilot',express.Router());
@@ -19,7 +21,7 @@ app.get('/workspace',(_q,r)=>r.sendFile(path.join(ui,'index.html')));
 app.use(express.static(ui));
 const materials=[{kind:'text',title:'Fictional practice reading',text:'Write a clear objective.',enabled:true,approved:true},{kind:'file',title:'Fictional private reference',asset_id:'fixture-file',enabled:false,approved:false}];
 const draft={id:'fixture-version',version:1,state:'draft',title:'Fictional checklist',criteria:[{number:1,chapter:'Planning',wording:'Clear objective',instructions:'Explain',active:true}],learning:{materials,questions:[]}};
-let role='tutor',calls=[],offOrigin=0;
+let role='tutor',calls=[],offOrigin=0,unassigned=false;
 app.get('/auth-config',(_q,r)=>r.json({ok:true,mfa_required:false,role_based_mfa:true,mail_ready:true,external_approval_required:true,learning_only:true}));
 app.post('/login',(q,r)=>r.json(role!=='learner'&&!q.body.otp?{ok:true,mfa_required:true}:{ok:true,token:'fictional-token-not-real'}));
 app.get('/accounts',(_q,r)=>r.json({ok:true,mail_ready:true,accounts:[]}));
@@ -30,7 +32,7 @@ app.get('/scope',(_q,r)=>r.json({assigned_learners:role==='tutor'?[{account_id:'
 app.post('/assessment/rpc',(q,r)=>{
  const action=q.body.action;calls.push(action);
  let data;
- if(action==='list')data={assignments:[{id:'fixture-assignment',title:'Fictional exercise'}],versions:role==='tutor'?[draft]:[],materials:[]};
+ if(action==='list')data={assignments:unassigned?[]:[{id:'fixture-assignment',title:'Fictional exercise'}],versions:role==='tutor'?[draft]:[],materials:[]};
  if(action==='version_detail')data=draft;
  if(action==='detail')data={assignment:{id:'fixture-assignment',title:'Fictional exercise',tutor:role==='tutor'},version:{title:'Fictional checklist',version:1},revisions:[],learning:{materials,questions:[]},quiz_attempts:[]};
  if(data)return r.json({data});
@@ -39,7 +41,7 @@ app.post('/assessment/rpc',(q,r)=>{
 const server=app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));
 const origin='http://127.0.0.1:'+server.address().port;let browser;
 try{
- browser=await pw.launch({executablePath:await chromium.executablePath(),args:chromium.args.filter(x=>!x.includes('disable-web-security')&&!x.includes('disable-site-isolation-trials')&&!x.includes('IsolateOrigins')),headless:true,env:localChildEnv()});
+ browser=await pw.launch({executablePath:browserPath||await chromium.executablePath(),args:(chromium?.args||['--no-sandbox']).filter(x=>!x.includes('disable-web-security')&&!x.includes('disable-site-isolation-trials')&&!x.includes('IsolateOrigins')),headless:true,env:localChildEnv()});
  for(const identity of ['tutor','learner','admin']){
    role=identity;const context=await browser.newContext({viewport:{width:identity==='learner'?360:1280,height:800}});
    await context.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():(offOrigin++,r.abort()));
@@ -48,7 +50,19 @@ try{
    await page.locator('#password').fill('fictional password not a secret');
    await page.locator('#login button[type=submit]').click();
    if(role!=='learner'){await page.locator('#otp').waitFor({state:'visible'});await page.locator('#otp').fill('123456');await page.locator('#login button[type=submit]').click();}
-   await page.getByRole('heading',{name:'Mijn trainingen'}).waitFor();
+   await page.getByRole('heading',{name:role==='learner'?'Mijn trainingen':'Trainingen beheren',exact:true}).waitFor();
+   assert.equal(await page.locator('#workspace-title').innerText(),{learner:'Mijn leeromgeving',tutor:'Begeleidersomgeving',admin:'Beheeromgeving'}[role]);
+   await page.locator('#training-nav').click();
+   assert.ok(await page.locator('.brand img').evaluate(img=>img.complete&&img.naturalWidth>0&&img.getBoundingClientRect().width>=140));
+   assert.equal(await page.getByRole('heading',{name:'Trainingen beheren',exact:true}).count(),role==='learner'?0:1);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'horizontal overflow on home');
+   if(role==='learner'){
+      unassigned=true;await page.locator('#refresh').click();
+      await page.getByText('Je hebt nog geen training toegewezen gekregen.',{exact:false}).waitFor();
+      assert.equal(await page.locator('#admin-toggle').isVisible(),false);
+      unassigned=false;await page.locator('#refresh').click();
+      await page.getByRole('button',{name:'Fictional exercise',exact:true}).waitFor();
+   }
    assert.match(await page.locator('#pilot-description').innerText(),/niet beschikbaar/);
    assert.equal(await page.locator('input[type=file]').count(),0);
    if(role==='admin'||role==='tutor'){
