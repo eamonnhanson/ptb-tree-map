@@ -1,0 +1,686 @@
+{
+  "key": "pnb-voorstellen-donoren",
+  "title": "Voorstellen schrijven en donorcommunicatie",
+  "criteria": [
+    {
+      "number": 1,
+      "chapter": "Projectinformatie",
+      "wording": "De projecttitel benoemt het project en de locatie.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 2,
+      "chapter": "Projectinformatie",
+      "wording": "De donor of het financieringsprogramma is genoemd.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 3,
+      "chapter": "Projectinformatie",
+      "wording": "De juridische naam en het land van de aanvrager zijn vermeld.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 4,
+      "chapter": "Projectinformatie",
+      "wording": "Uitvoerende partners en hun rollen zijn beschreven.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 5,
+      "chapter": "Projectinformatie",
+      "wording": "De gemeenschap, het district en het land zijn gespecificeerd.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 6,
+      "chapter": "Projectinformatie",
+      "wording": "Startdatum, einddatum en totale projectduur zijn vermeld.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 7,
+      "chapter": "Projectinformatie",
+      "wording": "Het gevraagde bedrag en de valuta zijn duidelijk.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 8,
+      "chapter": "Projectinformatie",
+      "wording": "Naam, rol, e-mailadres en telefoonnummer van de contactpersoon zijn vermeld.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 9,
+      "chapter": "Managementsamenvatting (schrijf als laatste)",
+      "wording": "De samenvatting telt ongeveer 120 tot 180 woorden.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 10,
+      "chapter": "Managementsamenvatting (schrijf als laatste)",
+      "wording": "De samenvatting beschrijft het probleem, wie het betreft, de voorgestelde aanpak en het belangrijkste resultaat.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 11,
+      "chapter": "Managementsamenvatting (schrijf als laatste)",
+      "wording": "De duur, het gevraagde bedrag en wat na financiering doorgaat zijn vermeld.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 12,
+      "chapter": "Hoofdstuk 1. Probleem en onderbouwing",
+      "wording": "Het lokale probleem is concreet: wat gebeurt er, waar en bij wie?",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 13,
+      "chapter": "Hoofdstuk 1. Probleem en onderbouwing",
+      "wording": "De betrokken groepen, geschatte aantallen en belemmeringen zijn beschreven.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 14,
+      "chapter": "Hoofdstuk 1. Probleem en onderbouwing",
+      "wording": "Inbreng van de gemeenschap, observaties van medewerkers en betrouwbare gegevens onderbouwen het probleem.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 15,
+      "chapter": "Hoofdstuk 1. Probleem en onderbouwing",
+      "wording": "Elke belangrijke bewering heeft waar mogelijk een bron en datum.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 16,
+      "chapter": "Hoofdstuk 1. Probleem en onderbouwing",
+      "wording": "Feiten, aannames en nog te verifiëren informatie zijn duidelijk gescheiden.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 17,
+      "chapter": "Hoofdstuk 1. Probleem en onderbouwing",
+      "wording": "Oorzaken worden toegelicht en de beïnvloedbare oorzaken zijn benoemd.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 18,
+      "chapter": "Hoofdstuk 1. Probleem en onderbouwing",
+      "wording": "Het voorstel sluit aan op de genoemde donorprioriteiten zonder vereisten te verzinnen.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 19,
+      "chapter": "Hoofdstuk 1. Probleem en onderbouwing",
+      "wording": "Probleem, oorzaken en voorgestelde oplossing zijn duidelijk onderscheiden.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 20,
+      "chapter": "Hoofdstuk 2. Projectopzet en beoogde verandering",
+      "wording": "Het langetermijndoel is duidelijk.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 21,
+      "chapter": "Hoofdstuk 2. Projectopzet en beoogde verandering",
+      "wording": "Het beoogde resultaat beschrijft wat aan het einde van het project is veranderd.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 22,
+      "chapter": "Hoofdstuk 2. Projectopzet en beoogde verandering",
+      "wording": "De veranderlogica verklaart waarom de activiteiten tot verandering zullen leiden.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 23,
+      "chapter": "Hoofdstuk 2. Projectopzet en beoogde verandering",
+      "wording": "De directe producten of diensten zijn duidelijk en meetbaar.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 24,
+      "chapter": "Hoofdstuk 2. Projectopzet en beoogde verandering",
+      "wording": "Elke activiteit leidt tot een direct resultaat dat bijdraagt aan de beoogde verandering.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 25,
+      "chapter": "Hoofdstuk 2. Projectopzet en beoogde verandering",
+      "wording": "Het voorstel benoemt wie deelneemt en profiteert.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 26,
+      "chapter": "Hoofdstuk 2. Projectopzet en beoogde verandering",
+      "wording": "Het beschrijft hoe vrouwen, jongeren en uitgesloten groepen deelnemen.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 27,
+      "chapter": "Hoofdstuk 2. Projectopzet en beoogde verandering",
+      "wording": "De scope benoemt wat het project wel en niet doet.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 28,
+      "chapter": "Hoofdstuk 3. Uitvoering en organisatiecapaciteit",
+      "wording": "De aanvrager, KETSO en lokale partners hebben duidelijke verantwoordelijkheden.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 29,
+      "chapter": "Hoofdstuk 3. Uitvoering en organisatiecapaciteit",
+      "wording": "Relevante ervaring, personeel, vaardigheden en voorzieningen maken de uitvoering realistisch.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 30,
+      "chapter": "Hoofdstuk 3. Uitvoering en organisatiecapaciteit",
+      "wording": "Het werkplan omvat voorbereiding, toestemming, training of inkoop, uitvoering, opvolging en overdracht.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 31,
+      "chapter": "Hoofdstuk 3. Uitvoering en organisatiecapaciteit",
+      "wording": "Elke fase heeft data, activiteiten, een verantwoordelijke en een concreet resultaat.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 32,
+      "chapter": "Hoofdstuk 3. Uitvoering en organisatiecapaciteit",
+      "wording": "Het plan past binnen de beschikbare tijd en middelen.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 33,
+      "chapter": "Hoofdstuk 3. Uitvoering en organisatiecapaciteit",
+      "wording": "Risico’s voor uitvoering, mensen, land, bezittingen en continuïteit zijn benoemd.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 34,
+      "chapter": "Hoofdstuk 3. Uitvoering en organisatiecapaciteit",
+      "wording": "Elk risico heeft een inschatting van kans en impact, maatregel, eigenaar en timing.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 35,
+      "chapter": "Hoofdstuk 3. Uitvoering en organisatiecapaciteit",
+      "wording": "Beschermingsmaatregelen leggen uit hoe mensen worden beschermd.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 36,
+      "chapter": "Hoofdstuk 3. Uitvoering en organisatiecapaciteit",
+      "wording": "Toestemming, landafspraken, veiligheidsmaatregelen en bescherming van persoonsgegevens zijn beschreven.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 37,
+      "chapter": "Hoofdstuk 4. Resultaten, monitoring en duurzaamheid",
+      "wording": "Er zijn indicatoren voor beoogde verandering, directe resultaten, deelname en continuïteit.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 38,
+      "chapter": "Hoofdstuk 4. Resultaten, monitoring en duurzaamheid",
+      "wording": "Elke indicator heeft een beginwaarde en streefwaarde.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 39,
+      "chapter": "Hoofdstuk 4. Resultaten, monitoring en duurzaamheid",
+      "wording": "Elke indicator heeft een bewijsbron, meetdatum of frequentie en verantwoordelijke.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 40,
+      "chapter": "Hoofdstuk 4. Resultaten, monitoring en duurzaamheid",
+      "wording": "Het voorstel beschrijft wat bij de gemeenschap en bij KETSO achterblijft.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 41,
+      "chapter": "Hoofdstuk 4. Resultaten, monitoring en duurzaamheid",
+      "wording": "De eigenaren van middelen en verantwoordelijken voor onderhoud zijn genoemd.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 42,
+      "chapter": "Hoofdstuk 4. Resultaten, monitoring en duurzaamheid",
+      "wording": "Doorlopende kosten en wie deze betaalt zijn vermeld.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 43,
+      "chapter": "Hoofdstuk 4. Resultaten, monitoring en duurzaamheid",
+      "wording": "Het voorstel legt uit hoe de investering KETSO helpt groeien en minder afhankelijk te worden van financiering.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 44,
+      "chapter": "Hoofdstuk 4. Resultaten, monitoring en duurzaamheid",
+      "wording": "Een alternatief plan geeft aan wat gebeurt bij lagere inkomsten of deelname.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 45,
+      "chapter": "Hoofdstuk 4. Resultaten, monitoring en duurzaamheid",
+      "wording": "Het voorstel beschrijft wat het team en de donor leren en hoe dit toekomstig werk stuurt.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 46,
+      "chapter": "Hoofdstuk 5. Begroting en doelmatigheid",
+      "wording": "De begroting bevat alle relevante kosten, waaronder personeel, training, materialen, veldwerk, apparatuur en monitoring.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 47,
+      "chapter": "Hoofdstuk 5. Begroting en doelmatigheid",
+      "wording": "Elke begrotingsregel bevat eenheid, aantal, eenheidsprijs, totaal en financieringsbron.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 48,
+      "chapter": "Hoofdstuk 5. Begroting en doelmatigheid",
+      "wording": "Valuta, wisselkoers en datum, prijsbronnen, inkoopaannames, beheerkosten en onvoorzien zijn vermeld.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 49,
+      "chapter": "Hoofdstuk 5. Begroting en doelmatigheid",
+      "wording": "Bevestigde en nog niet bevestigde bijdragen staan apart.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 50,
+      "chapter": "Hoofdstuk 5. Begroting en doelmatigheid",
+      "wording": "Bezittingen en doorlopende kosten zijn duidelijk onderscheiden.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 51,
+      "chapter": "Hoofdstuk 5. Begroting en doelmatigheid",
+      "wording": "Een ander kan de totalen narekenen vanuit aantallen en eenheidsprijzen.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 52,
+      "chapter": "Hoofdstuk 5. Begroting en doelmatigheid",
+      "wording": "Totale projectkosten, andere bijdragen en donorverzoek sluiten op elkaar aan.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 53,
+      "chapter": "Hoofdstuk 5. Begroting en doelmatigheid",
+      "wording": "De doelmatigheid wordt toegelicht, bijvoorbeeld kosten per deelnemer, hectare of ander resultaat.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 54,
+      "chapter": "Hoofdstuk 5. Begroting en doelmatigheid",
+      "wording": "Het financieringsverzoek benoemt bedrag, valuta, donor, periode, hoofdkosten en meetbaar resultaat.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 55,
+      "chapter": "Laatste controle",
+      "wording": "Een collega heeft het voorstel beoordeeld vanuit het perspectief van de donor.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 56,
+      "chapter": "Laatste controle",
+      "wording": "Alle cijfers, beweringen, bewijsstukken en begrotingsberekeningen zijn gecontroleerd.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 57,
+      "chapter": "Laatste controle",
+      "wording": "Het voorstel is realistisch, veilig, duidelijk en in begrijpelijke taal geschreven.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 58,
+      "chapter": "Laatste controle",
+      "wording": "Activiteiten, resultaten, planning, begroting en duurzaamheidsplan sluiten op elkaar aan.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 59,
+      "chapter": "Laatste controle",
+      "wording": "Alle schrijfinstructies en onvolledige invulvelden zijn verwijderd.",
+      "instructions": "",
+      "active": true
+    },
+    {
+      "number": 60,
+      "chapter": "Laatste controle",
+      "wording": "Samenvatting en financieringsverzoek zijn klaar voor indiening.",
+      "instructions": "",
+      "active": true
+    }
+  ],
+  "learning": {
+    "materials": [
+      {
+        "kind": "text",
+        "title": "Een voorstel begint met een duidelijke vraag",
+        "text": "Vermeld wie aanvraagt, voor welk project, waar, hoe lang en hoeveel financiering nodig is. Schrijf de samenvatting pas als probleem, resultaten en begroting op elkaar aansluiten.",
+        "enabled": true,
+        "approved": false
+      },
+      {
+        "kind": "text",
+        "title": "Onderbouw het probleem",
+        "text": "Maak onderscheid tussen vastgestelde feiten, aannames en open vragen. Noteer bron en datum. Gebruik geen verzonnen aantallen of donorvoorwaarden. Leg uit welke oorzaak je met het project kunt beïnvloeden.",
+        "enabled": true,
+        "approved": false
+      },
+      {
+        "kind": "text",
+        "title": "Van activiteit naar verandering",
+        "text": "Maak duidelijk welke activiteiten worden uitgevoerd, wat deze direct opleveren en welke verandering je verwacht. Formuleer een meetbare indicator met beginwaarde, streefwaarde, meetmethode, moment en eigenaar.",
+        "enabled": true,
+        "approved": false
+      },
+      {
+        "kind": "text",
+        "title": "Uitvoering en continuïteit",
+        "text": "Benoem verantwoordelijkheden, benodigde tijd, toestemming, risico’s en bescherming van mensen. Leg vast wie onderhoud betaalt en uitvoert nadat de financiering eindigt.",
+        "enabled": true,
+        "approved": false
+      },
+      {
+        "kind": "text",
+        "title": "Begroting en donorcommunicatie",
+        "text": "Controleer aantallen, eenheidsprijzen en totalen. Houd bevestigde en verwachte bijdragen apart. Geef de donor een helder, controleerbaar verzoek. Laat een collega cijfers, claims en aansluiting tussen onderdelen controleren.",
+        "enabled": true,
+        "approved": false
+      },
+      {
+        "kind": "text",
+        "title": "Praktijkopdracht",
+        "text": "Kies een project dat je kent. Beschrijf het probleem, resultaat, bron, risico en financieringsvraag in één korte tekst. Gebruik uitsluitend geverifieerde projectgegevens of label aannames. Bespreek je tekst met de begeleider.",
+        "enabled": true,
+        "approved": false
+      },
+      {
+        "kind": "link",
+        "title": "KETSO video-overzicht",
+        "url": "https://www.ketso.nl/copy-of-report-writing-module-1-1",
+        "enabled": false,
+        "approved": false,
+        "verification": "Link uit het op 18 december 2026 gecontroleerde KETSO-overzicht. Controleer afspeelbaarheid en geschiktheid voor Nederlandstalige medewerkers vóór publicatie."
+      },
+      {
+        "kind": "video",
+        "title": "1. Voorblad",
+        "url": "https://youtube.com/shorts/kn55Nb8V2Sk",
+        "enabled": false,
+        "approved": false,
+        "verification": "Link uit het op 18 december 2026 gecontroleerde KETSO-overzicht. Controleer afspeelbaarheid en geschiktheid voor Nederlandstalige medewerkers vóór publicatie."
+      },
+      {
+        "kind": "video",
+        "title": "2. Managementsamenvatting",
+        "url": "https://youtube.com/shorts/RrQLmRcXbn8",
+        "enabled": false,
+        "approved": false,
+        "verification": "Link uit het op 18 december 2026 gecontroleerde KETSO-overzicht. Controleer afspeelbaarheid en geschiktheid voor Nederlandstalige medewerkers vóór publicatie."
+      },
+      {
+        "kind": "video",
+        "title": "3. Probleem en onderbouwing",
+        "url": "https://www.youtube.com/watch?v=N5f0N70zd2A",
+        "enabled": false,
+        "approved": false,
+        "verification": "Link uit het op 18 december 2026 gecontroleerde KETSO-overzicht. Controleer afspeelbaarheid en geschiktheid voor Nederlandstalige medewerkers vóór publicatie."
+      },
+      {
+        "kind": "video",
+        "title": "4. Projectopzet",
+        "url": "https://www.youtube.com/watch?v=2Zj4b45hOX4",
+        "enabled": false,
+        "approved": false,
+        "verification": "Link uit het op 18 december 2026 gecontroleerde KETSO-overzicht. Controleer afspeelbaarheid en geschiktheid voor Nederlandstalige medewerkers vóór publicatie."
+      },
+      {
+        "kind": "video",
+        "title": "5. Organisatiecapaciteit",
+        "url": "https://www.youtube.com/watch?v=oKdz4T38G5k",
+        "enabled": false,
+        "approved": false,
+        "verification": "Link uit het op 18 december 2026 gecontroleerde KETSO-overzicht. Controleer afspeelbaarheid en geschiktheid voor Nederlandstalige medewerkers vóór publicatie."
+      },
+      {
+        "kind": "video",
+        "title": "6. Resultaten en overdracht",
+        "url": "https://www.youtube.com/watch?v=HzCYv5ZKT0U",
+        "enabled": false,
+        "approved": false,
+        "verification": "Link uit het op 18 december 2026 gecontroleerde KETSO-overzicht. Controleer afspeelbaarheid en geschiktheid voor Nederlandstalige medewerkers vóór publicatie."
+      },
+      {
+        "kind": "video",
+        "title": "7. Begroting",
+        "url": "https://www.youtube.com/watch?v=MveBMMGfqG0",
+        "enabled": false,
+        "approved": false,
+        "verification": "Link uit het op 18 december 2026 gecontroleerde KETSO-overzicht. Controleer afspeelbaarheid en geschiktheid voor Nederlandstalige medewerkers vóór publicatie."
+      }
+    ],
+    "questions": [
+      {
+        "id": "q-cover",
+        "type": "multiple_choice",
+        "prompt": "Een voorblad noemt alleen de aanvrager. Wat voeg je toe?",
+        "answer": "Donor, projectlocatie, bedrag en valuta",
+        "explanation": "De donor moet het project en de financieringsvraag direct begrijpen.",
+        "origin": "source_draft",
+        "approved": false,
+        "source": "Nederlandse conceptbewerking van KETSO voorsteltemplate en 60-puntenchecklist; begeleider beoordeelt.",
+        "options": [
+          "Donor, projectlocatie, bedrag en valuta",
+          "Alleen foto’s",
+          "Alle informatie naar de begroting verplaatsen"
+        ]
+      },
+      {
+        "id": "q-summary",
+        "type": "true_false",
+        "prompt": "Schrijf de definitieve samenvatting voordat resultaten en begroting zijn uitgewerkt.",
+        "answer": "False",
+        "explanation": "De samenvatting moet aansluiten bij de definitieve resultaten en financiële vraag.",
+        "origin": "source_draft",
+        "approved": false,
+        "source": "Nederlandse conceptbewerking van KETSO voorsteltemplate en 60-puntenchecklist; begeleider beoordeelt.",
+        "options": [
+          "True",
+          "False"
+        ]
+      },
+      {
+        "id": "q-evidence",
+        "type": "scenario",
+        "prompt": "Een voorstel stelt dat veel inwoners geen grond hebben om bomen te planten. Er is geen bron. Welk bewijs verzamel je en hoe label je de claim tot verificatie?",
+        "answer": "Raadpleeg de gemeenschap en betrouwbare landgebruiksgegevens; noteer datum, bron en beperkingen. Label de claim als aanname.",
+        "explanation": "Het onderscheid tussen aannames en feiten voorkomt dat een onbewezen claim als feit wordt gepresenteerd.",
+        "origin": "source_draft",
+        "approved": false,
+        "source": "Nederlandse conceptbewerking van KETSO voorsteltemplate en 60-puntenchecklist; begeleider beoordeelt."
+      },
+      {
+        "id": "q-cause",
+        "type": "multiple_choice",
+        "prompt": "Wat is een oorzaak en daarop aansluitende activiteit?",
+        "answer": "Gebrek aan toegang tot land; leg landafspraken vast",
+        "explanation": "Een oorzaak beschrijft waarom het probleem bestaat, de activiteit pakt die oorzaak aan.",
+        "origin": "source_draft",
+        "approved": false,
+        "source": "Nederlandse conceptbewerking van KETSO voorsteltemplate en 60-puntenchecklist; begeleider beoordeelt.",
+        "options": [
+          "Gebrek aan toegang tot land; leg landafspraken vast",
+          "Bomen planten is de oorzaak",
+          "Een foto is een resultaatindicator"
+        ]
+      },
+      {
+        "id": "q-logic",
+        "type": "multiple_choice",
+        "prompt": "Een training organiseert drie workshops. Wat is een beoogde verandering?",
+        "answer": "Deelnemers passen de geleerde werkwijze correct toe",
+        "explanation": "Workshops zijn een activiteit; toepassing is een verandering.",
+        "origin": "source_draft",
+        "approved": false,
+        "source": "Nederlandse conceptbewerking van KETSO voorsteltemplate en 60-puntenchecklist; begeleider beoordeelt.",
+        "options": [
+          "Drie workshops georganiseerd",
+          "Deelnemers passen de geleerde werkwijze correct toe",
+          "Een presentielijst gemaakt"
+        ]
+      },
+      {
+        "id": "q-causal",
+        "type": "short_answer",
+        "prompt": "Formuleer een veranderlogica voor een groenproject: activiteit, verandering, verklaring en aanname.",
+        "answer": "Een activiteit leidt aannemelijk tot een verandering doordat een duidelijk mechanisme werkt; benoem en toets de aanname.",
+        "explanation": "De logica moet verklaarbaar en toetsbaar zijn.",
+        "origin": "source_draft",
+        "approved": false,
+        "source": "Nederlandse conceptbewerking van KETSO voorsteltemplate en 60-puntenchecklist; begeleider beoordeelt."
+      },
+      {
+        "id": "q-capacity",
+        "type": "scenario",
+        "prompt": "Een werkplan noemt veldwerk maar geen verantwoordelijke voor landtoestemming of transport. Wat ontbreekt?",
+        "answer": "Verantwoordelijke rollen, data, landafspraken, vervoer, middelen, risico’s en concrete resultaten.",
+        "explanation": "Het plan moet uitvoerbaar zijn met heldere verantwoordelijkheden.",
+        "origin": "source_draft",
+        "approved": false,
+        "source": "Nederlandse conceptbewerking van KETSO voorsteltemplate en 60-puntenchecklist; begeleider beoordeelt."
+      },
+      {
+        "id": "q-risk",
+        "type": "true_false",
+        "prompt": "Een risico noemen zonder maatregel, eigenaar of timing is voldoende.",
+        "answer": "False",
+        "explanation": "Maak een praktische maatregel, verantwoordelijke en moment expliciet.",
+        "origin": "source_draft",
+        "approved": false,
+        "source": "Nederlandse conceptbewerking van KETSO voorsteltemplate en 60-puntenchecklist; begeleider beoordeelt.",
+        "options": [
+          "True",
+          "False"
+        ]
+      },
+      {
+        "id": "q-indicator",
+        "type": "scenario",
+        "prompt": "Een fictief project traint twintig deelnemers. Maak een meetbare leerindicator.",
+        "answer": "Benoem beginwaarde (of hoe vastgesteld), voorgestelde streefwaarde, toetsmethode, datum en verantwoordelijke.",
+        "explanation": "Gebruik voorgestelde waarden als doel, niet als geverifieerd resultaat.",
+        "origin": "source_draft",
+        "approved": false,
+        "source": "Nederlandse conceptbewerking van KETSO voorsteltemplate en 60-puntenchecklist; begeleider beoordeelt."
+      },
+      {
+        "id": "q-handover",
+        "type": "short_answer",
+        "prompt": "Een project koopt gedeelde apparatuur. Welke drie zaken moet de donor weten over het gebruik na afloop?",
+        "answer": "Eigenaar en beheerder, onderhoudskosten en financiering, alternatief bij lagere inkomsten of deelname.",
+        "explanation": "Maak continuïteit concreet, niet alleen een belofte.",
+        "origin": "source_draft",
+        "approved": false,
+        "source": "Nederlandse conceptbewerking van KETSO voorsteltemplate en 60-puntenchecklist; begeleider beoordeelt."
+      },
+      {
+        "id": "q-budget",
+        "type": "multiple_choice",
+        "prompt": "Twaalf gereedschappen kosten elk €15. Een bijdrage van €60 is bevestigd en €20 nog niet. Welk donorbedrag is nodig zonder de onzekere bijdrage mee te rekenen?",
+        "answer": "€120",
+        "explanation": "12 × €15 = €180, min €60 bevestigd = €120.",
+        "origin": "source_draft",
+        "approved": false,
+        "source": "Nederlandse conceptbewerking van KETSO voorsteltemplate en 60-puntenchecklist; begeleider beoordeelt.",
+        "options": [
+          "€100",
+          "€120",
+          "€180"
+        ]
+      },
+      {
+        "id": "q-review",
+        "type": "scenario",
+        "prompt": "Het resultaat in de samenvatting wijkt af van het projectplan en twee kosten zijn niet na te rekenen. Wat doe je?",
+        "answer": "Controleer en herstel de resultaten en budgetberekeningen, laat een collega opnieuw beoordelen en dien pas in als alles klopt.",
+        "explanation": "De donor moet een betrouwbaar en consistent voorstel ontvangen.",
+        "origin": "source_draft",
+        "approved": false,
+        "source": "Nederlandse conceptbewerking van KETSO voorsteltemplate en 60-puntenchecklist; begeleider beoordeelt."
+      }
+    ]
+  }
+}

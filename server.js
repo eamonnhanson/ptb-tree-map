@@ -1,3 +1,4 @@
+import { createAcademyHostBoundary, createProductionStaffPilotBoundary, STAFF_PILOT_PREFIX } from "./api/productionStaffPilotBoundary.js";
 import { reviewSecureSubmission, reviewerFile } from './api/academySubmissions.js';
 // server.js
 
@@ -35,6 +36,8 @@ const getPhotoReviewAdminGallery = createPhotoReviewAdminGalleryHandler(pool);
 // parsers
 // =====================================================
 
+app.use(createAcademyHostBoundary());
+app.use(STAFF_PILOT_PREFIX, createProductionStaffPilotBoundary());
 app.use(express.json({verify(req,_res,buffer){ if(req.originalUrl.startsWith("/api/academy-portal/")) req.rawBody=buffer.toString("utf8"); }}));
 app.use("/api/academy-portal",createAcademyPortalRouter(pool));
 app.use(express.urlencoded({ extended: true }));
