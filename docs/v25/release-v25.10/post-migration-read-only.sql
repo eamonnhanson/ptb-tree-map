@@ -1,0 +1,29 @@
+-- V25.10 review after approved migration but BEFORE creating pilot login.
+-- No data changes; zero findings required, not just missing role/schema.
+WITH wanted(name) AS (VALUES ('ketso_academy_app'),('ketso_academy_identity_operator'),
+ ('ketso_academy_identity_owner'),('ketso_academy_assessment_owner'),('ketso_monitor_reader')),
+roles AS (SELECT * FROM pg_roles WHERE rolname IN (SELECT name FROM wanted)),
+pilot_ns(name) AS (VALUES ('ketso_academy_security_v25'),('ketso_academy_assessment_v255')),
+ns AS (SELECT * FROM pg_namespace WHERE nspname NOT LIKE 'pg_%' AND nspname<>'information_schema'),
+findings(risk,role_name,object_name) AS (
+ SELECT 'missing_role',name::text,'' FROM wanted WHERE NOT EXISTS(SELECT 1 FROM roles WHERE rolname=name)
+ UNION ALL SELECT 'missing_schema','',name::text FROM pilot_ns WHERE NOT EXISTS(SELECT 1 FROM ns WHERE nspname=name)
+ UNION ALL SELECT 'unsafe_role_flags',rolname::text,'elevated flag or login before approval' FROM roles WHERE rolsuper OR rolcreaterole OR rolcreatedb OR rolreplication OR rolbypassrls OR rolcanlogin OR rolinherit
+ UNION ALL SELECT 'bad_connection_limit',rolname::text,rolconnlimit::text FROM roles WHERE (rolname='ketso_academy_app' AND rolconnlimit<>2) OR (rolname IN ('ketso_monitor_reader','ketso_academy_identity_operator') AND rolconnlimit<>1)
+ UNION ALL SELECT 'role_membership',r.rolname::text,pg_get_userbyid(m.roleid) FROM roles r JOIN pg_auth_members m ON m.member=r.oid
+ UNION ALL SELECT 'other_role_can_set_or_inherit_pilot_role',r.rolname::text,pg_get_userbyid(m.member) FROM roles r JOIN pg_auth_members m ON m.roleid=r.oid WHERE m.set_option OR m.inherit_option
+ UNION ALL SELECT 'unexpected_schema_create',r.rolname::text,n.nspname::text FROM roles r CROSS JOIN ns n WHERE has_schema_privilege(r.oid,n.oid,'CREATE')
+ UNION ALL SELECT 'unexpected_db_create',r.rolname::text,current_database()::text FROM roles r WHERE has_database_privilege(r.oid,current_database(),'CREATE')
+ UNION ALL SELECT 'legacy_relation_access',r.rolname::text,n.nspname||'.'||c.relname FROM roles r CROSS JOIN pg_class c JOIN ns n ON n.oid=c.relnamespace WHERE n.nspname NOT IN (SELECT name FROM pilot_ns) AND c.relkind IN ('r','p','v','m','f') AND has_schema_privilege(r.oid,n.oid,'USAGE') AND (has_any_column_privilege(r.oid,c.oid,'SELECT,INSERT,UPDATE,REFERENCES') OR has_table_privilege(r.oid,c.oid,'DELETE,TRUNCATE,TRIGGER'))
+ UNION ALL SELECT 'legacy_sequence_access',r.rolname::text,n.nspname||'.'||c.relname FROM roles r CROSS JOIN pg_class c JOIN ns n ON n.oid=c.relnamespace WHERE n.nspname NOT IN (SELECT name FROM pilot_ns) AND c.relkind='S' AND has_schema_privilege(r.oid,n.oid,'USAGE') AND has_sequence_privilege(r.oid,c.oid,'USAGE,SELECT,UPDATE')
+ UNION ALL SELECT 'legacy_privileged_routine',r.rolname::text,n.nspname||'.'||p.proname FROM roles r CROSS JOIN pg_proc p JOIN ns n ON n.oid=p.pronamespace WHERE n.nspname NOT IN (SELECT name FROM pilot_ns) AND p.prosecdef AND has_schema_privilege(r.oid,n.oid,'USAGE') AND has_function_privilege(r.oid,p.oid,'EXECUTE')
+ UNION ALL SELECT 'PUBLIC_pilot_schema_grant','PUBLIC',n.nspname::text FROM ns n CROSS JOIN LATERAL aclexplode(coalesce(n.nspacl,acldefault('n',n.nspowner))) a WHERE n.nspname IN (SELECT name FROM pilot_ns) AND a.grantee=0
+ UNION ALL SELECT 'PUBLIC_pilot_routine_grant','PUBLIC',n.nspname||'.'||p.proname FROM pg_proc p JOIN ns n ON n.oid=p.pronamespace CROSS JOIN LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a WHERE n.nspname IN (SELECT name FROM pilot_ns) AND a.grantee=0 AND a.privilege_type='EXECUTE'
+ UNION ALL SELECT 'unsafe_pilot_definer_owner_or_search_path',pg_get_userbyid(p.proowner),n.nspname||'.'||p.proname FROM pg_proc p JOIN ns n ON n.oid=p.pronamespace WHERE n.nspname IN (SELECT name FROM pilot_ns) AND p.prosecdef AND (pg_get_userbyid(p.proowner) NOT IN ('ketso_academy_identity_owner','ketso_academy_assessment_owner') OR NOT coalesce('search_path=pg_catalog'=ANY(p.proconfig),false))
+ UNION ALL SELECT 'learning_only_forbidden_function',r.rolname::text,p.proname::text FROM roles r CROSS JOIN pg_proc p JOIN ns n ON n.oid=p.pronamespace WHERE r.rolname='ketso_academy_app' AND n.nspname='ketso_academy_assessment_v255' AND p.proname IN ('upload','download','ai_batch','external_approval','external_ai_batch') AND has_function_privilege(r.oid,p.oid,'EXECUTE')
+ UNION ALL SELECT 'learning_only_budget_write',r.rolname::text,c.relname::text FROM roles r CROSS JOIN pg_class c JOIN ns n ON n.oid=c.relnamespace WHERE r.rolname='ketso_academy_app' AND n.nspname='ketso_academy_security_v25' AND c.relname IN ('ai_daily_usage','ai_budget_usage') AND has_table_privilege(r.oid,c.oid,'INSERT,UPDATE,DELETE,TRUNCATE')
+ UNION ALL SELECT 'unsafe_identity_table',r.rolname::text,c.relname::text FROM roles r CROSS JOIN pg_class c JOIN ns n ON n.oid=c.relnamespace WHERE r.rolname='ketso_academy_app' AND n.nspname='ketso_academy_security_v25' AND c.relname IN ('staff_access_code','staff_factor','pending_portal_factor','staff_session') AND (has_any_column_privilege(r.oid,c.oid,'SELECT,INSERT,UPDATE') OR has_table_privilege(r.oid,c.oid,'DELETE,TRUNCATE'))
+ UNION ALL SELECT 'unsafe_identity_rpc',r.rolname::text,p.proname::text FROM roles r CROSS JOIN pg_proc p JOIN ns n ON n.oid=p.pronamespace WHERE r.rolname='ketso_academy_app' AND n.nspname='ketso_academy_security_v25' AND p.proname IN ('claim_staff_code','open_staff_session','approve_staff_identity','issue_staff_code','enrol_staff_factor','revoke_staff_access','set_staff_tutor_assignment') AND has_function_privilege(r.oid,p.oid,'EXECUTE')
+ UNION ALL SELECT 'missing_required_rpc',r.rolname::text,'assessment api' FROM roles r WHERE r.rolname='ketso_academy_app' AND NOT EXISTS(SELECT 1 FROM pg_proc p JOIN ns n ON n.oid=p.pronamespace WHERE n.nspname='ketso_academy_assessment_v255' AND p.proname='api' AND has_function_privilege(r.oid,p.oid,'EXECUTE'))
+)
+SELECT * FROM findings ORDER BY risk,role_name,object_name;
