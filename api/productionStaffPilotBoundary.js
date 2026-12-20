@@ -8,7 +8,7 @@ import {mfaKey} from './pilotMfa.js';
 export const STAFF_PILOT_PREFIX='/api/academy-staff-pilot';
 const REQUIRED=['KETSO_STAFF_PILOT_RELEASE_APPROVED','KETSO_STAFF_PILOT_ENABLED','KETSO_STAFF_PILOT_READY','KETSO_STAFF_MFA_REQUIRED','KETSO_STAFF_ASSESSMENT_ENABLED'];
 const FORBIDDEN=['KETSO_STAFF_AI_ENABLED','KETSO_STAFF_EXTERNAL_AI_APPROVED','KETSO_STAFF_ISOLATED_EXTRACTION_APPROVED','KETSO_WORKER_APPROVED'];
-const get=new Set(['/workspace','/workspace.js','/workspace.css','/assessment.js','/proposal-draft','/auth-config','/scope','/me','/accounts']);
+const get=new Set(['/workspace','/workspace.js','/workspace.css','/ketso-logo.webp','/assessment.js','/proposal-draft','/auth-config','/scope','/me','/accounts']);
 const post=new Set(['/login','/claim','/logout','/assessment/rpc','/reset','/code-info','/setup-factor','/invite','/assign','/disable']);
 const learning=new Set(['list','version_detail','detail','quiz_submit','quiz_review','create_checklist','new_version','save_draft','publish','create_assignment']);
 const error=(res,status,msg)=>res.status(status).json({ok:false,error:msg});
@@ -41,7 +41,11 @@ export function createProductionStaffPilotBoundary({env=process.env,mailSender}=
   // Never rely on attacker-supplied X-Forwarded-Host/Proto. Public TLS termination
   // and canonical Host preservation must be verified separately on Render.
   const read=req.method==='GET'||req.method==='HEAD';
-  if(req.get('Host')!==conf.host||(req.get('Origin')&&req.get('Origin')!==conf.origin)||(!read&&req.get('Origin')!==conf.origin)||req.get('Sec-Fetch-Site')==='cross-site')return error(res,403,'Same-origin request required');
+  // Only top-level GET navigation to the public HTML may originate in mail or
+  // another site. No API, asset, iframe, or state-changing request is exempt.
+  const publicNavigation=req.method==='GET'&&req.path==='/workspace'&&
+   req.get('Sec-Fetch-Mode')==='navigate'&&req.get('Sec-Fetch-Dest')==='document';
+  if(req.get('Host')!==conf.host||(req.get('Origin')&&req.get('Origin')!==conf.origin)||(!read&&req.get('Origin')!==conf.origin)||(req.get('Sec-Fetch-Site')==='cross-site'&&!publicNavigation))return error(res,403,'Same-origin request required');
   if(!read&&req.method!=='POST')return error(res,405,'Method not allowed');
   if(!(read?get:post).has(req.path))return error(res,404,'Not available');
   if(!read&&!req.is('application/json'))return error(res,415,'JSON required');

@@ -26,25 +26,26 @@ window.KetsoAssessment=(()=>{
   async function refreshHome(){listing=await rpc('list');renderHome();}
   function header(name){root.replaceChildren();add(root,E('h2',name,{class:'assessment-heading'}),btn('Alle opdrachten',refreshHome));}
   function renderHome(){
-    detail=null;version=null;root.replaceChildren();const intro=panel('Mijn trainingen');add(intro,text('Plant N Boom'),text(ctx.learningOnly?'Bestudeer het lesmateriaal en maak de kennistoets.':'Bestudeer het lesmateriaal en bespreek verbeterpunten met je begeleider.'));root.append(intro);
-    const assignments=panel('Opdrachten');
-    if(!listing.assignments.length)assignments.append(text('Je hebt nog geen opdrachten.'));
+    detail=null;version=null;root.replaceChildren();
+    const learner=ctx.role==='learner',tr=ctx.tr||((nl)=>nl);
+    const assignments=panel(learner?tr('Mijn trainingen','My training'):tr('Opdrachten','Assignments'));
+    if(!listing.assignments.length)assignments.append(text(learner?tr('Je hebt nog geen training toegewezen gekregen. Je begeleider kan een training aan je toewijzen.','No training has been assigned to you yet. Your tutor can assign a training.'):tr('Er zijn nog geen opdrachten.','There are no assignments yet.')));
     for(const a of listing.assignments)assignments.append(btn(a.title,()=>{tab='learn';selected=1;filter='';diffOnly=false;return getDetail(a.id);}));
-    root.append(assignments);
-    if(ctx.role==='learner')return;
-    const c=panel('Checklists en lesmateriaal');
+    if(learner){root.append(assignments);return;}
+    const c=panel(tr('Trainingen beheren','Manage training'));
+    c.append(text(tr('Maak of publiceer een checklist met lesmateriaal en toetsvragen. Wijs de gepubliceerde training vervolgens toe aan studenten.','Create or publish a checklist with learning material and quiz questions. Then assign the published training to students.')));
     if(!listing.versions.some(v=>v.title==='Voorstellen schrijven en donorcommunicatie'))add(c,btn('Concepttraining voorstellen schrijven toevoegen',async()=>{const draft=await ctx.request('proposal-draft');const r=await rpc('create_checklist',draft.data);version=await rpc('version_detail',{version_id:r.id});await refreshListing();renderVersion();}));
     for(const v of listing.versions)add(c,btn(v.title+' · v'+v.version+' · '+({draft:'concept',published:'gepubliceerd',retired:'ingetrokken'}[v.state]||v.state),async()=>{version=await rpc('version_detail',{version_id:v.id});renderVersion();}));
     const k=field('Unieke checklistcode (kleine letters en streepjes)','', 'text',80),t=field('Naam van de checklist','', 'text',200);
     add(c,k.container,t.container,btn('Checklist maken',async()=>{const r=await rpc('create_checklist',{key:k.input.value,title:t.input.value,criteria:[{number:1,chapter:'Algemeen',wording:'Beschrijf het eerste criterium',instructions:'',active:true}],learning:{materials:[],questions:[]}});version=await rpc('version_detail',{version_id:r.id});renderVersion();}));
     if(!ctx.learningOnly){const f=E('input',undefined,{type:'file',accept:'.docx,.pdf','aria-label':'Choose teaching file'});add(c,title('Private teaching files'),f,btn('Upload teaching file',async()=>{await upload('material',null,f.files[0]);await refreshHome();}));}
-    root.append(c);
+    root.append(c,assignments);
     const create=panel('Opdracht maken');const published=listing.versions.filter(v=>v.state==='published');
     if(published.length&&ctx.learners.length){
       const choice=select('Gepubliceerde checklistversie',published.map(v=>[v.id,v.title+' v'+v.version])),name=field('Naam van de opdracht','', 'text',200),members=new Set();
       add(create,choice.container,name.container);for(const l of ctx.learners)create.append(check(l.login_name,false,on=>on?members.add(l.account_id):members.delete(l.account_id)));
       create.append(btn('Opdracht maken',async()=>{const r=await rpc('create_assignment',{version_id:choice.input.value,title:name.input.value,learners:[...members]});tab='learn';await getDetail(r.id);},true));
-    }else create.append(text('Publiceer een checklist en koppel eerst medewerkers.'));
+    }else create.append(text('Publiceer een checklist en koppel eerst studenten via Accountbeheer.'));
     root.append(create);
   }
   function bindInput(parent,label,obj,key,max=2000,type='text'){const f=field(label,obj[key],type,max);f.input.oninput=()=>{obj[key]=f.input.value;};parent.append(f.container);return f;}
